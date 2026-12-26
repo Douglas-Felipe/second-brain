@@ -1,6 +1,6 @@
 # 0005. Tempo de resposta
 
-Status: **em aberto**. `minimal` foi adotado. A redução das rodadas está no código, mas ainda não foi medida com o modelo real.
+Status: **em aberto**. `minimal` foi adotado. A redução das rodadas foi medida e desfeita. O RNF02 continua sem ser cumprido.
 
 ## Medição em 26/12/2026
 
@@ -21,7 +21,7 @@ O tempo total se divide em modelo (59%), vetores das buscas na DeepInfra (38%) e
 
 ## Descartado no começo
 
-Fazer ao mesmo tempo as buscas pedidas na mesma rodada. Pelos tempos registrados, a mediana cairia de 3,8 s para 3,6 s, e só mais 2 perguntas ficariam dentro da meta. Sozinha, a mudança não compensava. Ela voltou junto com a próxima.
+Fazer ao mesmo tempo as buscas pedidas na mesma rodada. Pelos tempos registrados, a mediana cairia de 3,8 s para 3,6 s, e só mais 2 perguntas ficariam dentro da meta. Sozinha, a mudança não compensava. Ela foi testada junto com a próxima.
 
 ## Níveis de esforço
 
@@ -42,16 +42,26 @@ Os três passam nas metas de qualidade, com diferenças de um ou dois itens, peq
 
 Nenhum nível cumpre o RNF02. O `minimal` é o mais rápido e o mais barato, e passou a ser o padrão.
 
-## Menos rodadas
+## Testado e desfeito: menos rodadas
 
-No `minimal`, as 6 perguntas sem resposta seguem o mesmo roteiro: uma busca, depois duas ou três com outras palavras, e só então a recusa. São 3 chamadas ao modelo.
+No `minimal`, as 6 perguntas sem resposta seguiam o mesmo roteiro: uma busca, depois duas ou três com outras palavras, e só então a recusa. O teste (commit `9a6a869`) pedia 2 ou 3 buscas já na primeira rodada, feitas ao mesmo tempo.
 
-- O prompt agora pede 2 ou 3 buscas com palavras diferentes já na primeira rodada, e uma nova rodada só com uma pista concreta.
-- As buscas da mesma rodada acontecem ao mesmo tempo. Sem isso, as perguntas simples, que hoje fazem uma busca só, ficariam mais lentas.
+| `minimal`, uma rodada cada | Antes | Com menos rodadas |
+|---|---|---|
+| Afirmações sustentadas | 99,3% | 100% |
+| Pontos esperados | 98,2% | 96,5% |
+| Recusas corretas | 6 de 6 | 6 de 6 |
+| Mediana até o primeiro texto | 3,0 s | 5,1 s |
+| Até 4 s | 21 de 30 | 12 de 30 |
+| Tempo do modelo por pergunta | 2,0 s | 1,9 s |
+| Mediana de um vetor na DeepInfra | 0,4 s | 2,1 s |
+| Pior vetor | 3,2 s | 20,1 s |
 
-O risco é recusar cedo demais ou piorar as perguntas simples. A mudança só fica se o eval mantiver as metas e melhorar o tempo.
+A regra combinada antes da medição era manter a mudança só se o tempo melhorasse. Ele piorou, então ela saiu.
+
+A comparação não é limpa. Quase toda a piora veio da DeepInfra, e a medição não separa um período ruim do provedor do efeito de enviar buscas simultâneas. O que ela mostra com segurança é que o ganho no modelo é pequeno: 0,1 s por pergunta.
 
 ## A medir
 
-- O efeito da redução das rodadas, no `minimal`.
+- A causa dos picos na DeepInfra: chamadas isoladas e simultâneas, alternadas no mesmo período.
 - O tempo na AWS, onde a distância até os provedores é outra.

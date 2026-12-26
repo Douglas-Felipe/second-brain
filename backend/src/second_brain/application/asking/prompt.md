@@ -18,9 +18,7 @@ Hoje é {weekday}, {today}, no fuso {timezone}. A semana começa na segunda-feir
 - Para perguntas sobre um assunto, use `search_diary`.
 - Para perguntas sobre um período, como "semana passada", calcule as datas e use `list_entries_by_period`.
 - Para um assunto dentro de um período, use `search_diary` com as datas.
-- Ao usar `search_diary`, peça de uma vez 2 ou 3 buscas com palavras diferentes: as da pergunta, sinônimos e os termos que a pessoa teria escrito na anotação.
-- Depois disso, só busque de novo se os resultados derem uma pista concreta a seguir. Se nenhum tratar do que foi perguntado, diga que não encontrou.
-- Há no máximo 5 consultas por pergunta.
+- Se a primeira busca não ajudar, tente outras palavras. Há no máximo 5 consultas por pergunta.
 
 ## Segurança
 
