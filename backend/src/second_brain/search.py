@@ -30,17 +30,16 @@ class Hit:
 @dataclass(frozen=True)
 class SearchResult:
     hits: list[Hit]
-    # Verdadeiro quando a busca por significado falhou ou não cobriu todas as entradas.
+    # Verdadeiro quando a busca não cobriu todas as entradas do período.
     partial: bool
 
 
 def _in_period(query: Select[int], start: date | None, end: date | None) -> Select[int]:
-    query = query.join(Entry, Entry.id == Chunk.entry_id)
     if start is not None:
         query = query.where(Entry.entry_date >= start)
     if end is not None:
         query = query.where(Entry.entry_date <= end)
-    return query.limit(CANDIDATES)
+    return query
 
 
 def _by_text(query: str) -> Select[int]:
@@ -77,13 +76,14 @@ def search(
     min_similarity: float = MIN_SIMILARITY,
 ) -> SearchResult:
     rankings: list[tuple[str, Select[int]]] = []
-    partial = False
+    not_indexed = _in_period(select(Entry.id).where(Entry.status != "pronta"), start, end)
+    partial = session.scalar(not_indexed.limit(1)) is not None
     if mode != "text":
         try:
             vector = metered_embed("embed_query", embedder, meter, [query]).vectors[0]
             rankings.append(("vector_search", _by_meaning(vector, embedder.model, min_similarity)))
             outdated = exists().where(Chunk.embedding_model != embedder.model)
-            partial = bool(session.scalar(select(outdated)))
+            partial |= bool(session.scalar(select(outdated)))
         except EmbeddingError:
             partial = True
     if mode != "vector":
@@ -92,7 +92,9 @@ def search(
     scores: dict[int, float] = {}
     for name, ranking in rankings:
         with step(name):
-            found = session.scalars(_in_period(ranking, start, end)).all()
+            found = session.scalars(
+                _in_period(ranking.join(Entry), start, end).limit(CANDIDATES)
+            ).all()
             annotate(result_count=len(found))
         for position, chunk_id in enumerate(found, start=1):
             scores[chunk_id] = scores.get(chunk_id, 0) + 1 / (RRF_K + position)

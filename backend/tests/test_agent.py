@@ -2,6 +2,8 @@ import json
 import threading
 import time
 from datetime import date
+from decimal import Decimal
+from uuid import UUID
 
 import httpx
 import pytest
@@ -10,7 +12,7 @@ from fakes import scripted, search_call
 from sqlalchemy import func, select
 
 from second_brain.agent import AgentDeps, answer
-from second_brain.models import LlmUsage, Message
+from second_brain.models import Entry, LlmUsage, Message
 from second_brain.processing import process_entry
 
 
@@ -174,6 +176,26 @@ def test_closing_stream_records_usage(agent, answers):
     stream.close()
     assert answers()[-1].outcome == "cancelled"
     assert answers()[-1].budget_usd > 0
+
+
+def test_interrupted_answer_counts_the_text_already_written(agent, answers):
+    stream = answer("o que estudei?", None, agent(["x" * 4_000_000, "fim"]))
+    next(stream)
+    stream.close()
+    # Um milhão de tokens de saída, a 0,35 dólar.
+    assert answers()[-1].budget_usd >= Decimal("0.35")
+    assert answers()[-1].cost_usd is None
+
+
+def test_follow_up_keeps_citations_from_the_conversation(agent, entry, session_factory):
+    first = ask(agent(search_call(), f"Pgvector [#{entry.id}]."), "o quê?")
+    conversation_id = UUID(first[-1][1]["conversation_id"])
+    events = list(answer("resuma isso", conversation_id, agent(f"Resumo [#{entry.id}].")))
+    assert [source["entry_id"] for source in events[-1].data["sources"]] == [entry.id]
+    with session_factory.begin() as session:
+        session.delete(session.get(Entry, entry.id))
+    events = list(answer("de novo", conversation_id, agent(f"Resumo [#{entry.id}].")))
+    assert events[-1].data["sources"] == []
 
 
 def test_messages_are_saved_with_sources_and_times(agent, entry, session_factory):

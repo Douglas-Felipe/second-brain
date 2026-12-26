@@ -117,3 +117,12 @@ def test_query_cost_is_recorded(run, session_factory):
     with session_factory() as session:
         usage = session.scalars(select(LlmUsage)).one()
         assert (usage.operation, usage.outcome) == ("embed_query", "ok")
+
+
+def test_entry_not_indexed_yet_makes_the_search_partial(run, index, add_entry):
+    index("pgvector pronto")
+    assert not run("pgvector").partial
+    add_entry("pgvector pendente", date(2026, 5, 1))
+    assert run("pgvector").partial
+    assert run("pgvector", mode="text").partial
+    assert not run("pgvector", end=date(2026, 4, 30)).partial

@@ -3,10 +3,10 @@ from typing import Annotated
 
 from pydantic import AfterValidator
 from pydantic_core import PydanticCustomError
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from second_brain.models import Chunk, Entry
+from second_brain.models import Chunk, Entry, Message
 
 MAX_ENTRY_CHARS = 100_000
 
@@ -38,6 +38,10 @@ class EntryNotFound(Exception):
     pass
 
 
+class EntryChanged(Exception):
+    pass
+
+
 def get_entry(session: Session, entry_id: int, *, lock: bool = False) -> Entry:
     entry = session.get(Entry, entry_id, with_for_update=lock)
     if entry is None:
@@ -66,8 +70,22 @@ def list_entries(
     return list(session.scalars(page)), total
 
 
-def update_entry(session: Session, entry_id: int, text: str, entry_date: date) -> Entry:
+def _forget_answers(session: Session, entry_id: int) -> None:
+    """As respostas antigas podem repetir o texto que a pessoa apagou."""
+    session.execute(
+        update(Message)
+        .where(Message.source_entry_ids.contains([entry_id]))
+        .values(text="(Resposta apagada: uma anotação citada mudou ou foi excluída.)")
+    )
+
+
+def update_entry(
+    session: Session, entry_id: int, text: str, entry_date: date, version: int
+) -> Entry:
+    """`version` é a que a pessoa estava vendo quando começou a editar."""
     entry = get_entry(session, entry_id, lock=True)
+    if entry.version != version:
+        raise EntryChanged
     entry.entry_date = entry_date
     entry.updated_at = func.now()
     if text != entry.text:
@@ -77,6 +95,7 @@ def update_entry(session: Session, entry_id: int, text: str, entry_date: date) -
         entry.attempts = 0
         # O texto antigo some da busca já, sem esperar a nova indexação.
         session.execute(delete(Chunk).where(Chunk.entry_id == entry_id))
+        _forget_answers(session, entry_id)
     session.commit()
     session.refresh(entry)
     return entry
@@ -92,5 +111,6 @@ def retry_entry(session: Session, entry_id: int) -> Entry:
 
 
 def delete_entry(session: Session, entry_id: int) -> None:
+    _forget_answers(session, entry_id)
     session.execute(delete(Entry).where(Entry.id == get_entry(session, entry_id).id))
     session.commit()

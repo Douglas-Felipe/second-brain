@@ -46,6 +46,10 @@ class EntryInput(BaseModel):
     entry_date: date
 
 
+class EntryUpdate(EntryInput):
+    version: int
+
+
 class EntryOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -53,6 +57,7 @@ class EntryOutput(BaseModel):
     text: str
     entry_date: date
     status: str
+    version: int
     created_at: datetime
     updated_at: datetime
 
@@ -142,8 +147,8 @@ def get_entry(entry_id: int, session: SessionDep) -> Entry:
 
 
 @router.put("/entries/{entry_id}", response_model=EntryOutput)
-def update_entry(entry_id: int, body: EntryInput, request: Request, session: SessionDep) -> Entry:
-    entry = entries.update_entry(session, entry_id, body.text, body.entry_date)
+def update_entry(entry_id: int, body: EntryUpdate, request: Request, session: SessionDep) -> Entry:
+    entry = entries.update_entry(session, entry_id, body.text, body.entry_date, body.version)
     if entry.status == "pendente":
         _enqueue(request, entry)
     return entry
@@ -314,6 +319,10 @@ def _create_app(
     app.add_exception_handler(
         entries.EntryNotFound, lambda request, error: _message(404, "Anotação não encontrada.")
     )
+    changed = (
+        "Esta anotação mudou em outro lugar. Copie o que escreveu, cancele e edite a versão nova."
+    )
+    app.add_exception_handler(entries.EntryChanged, lambda request, error: _message(409, changed))
     app.add_exception_handler(
         ConversationNotFound, lambda request, error: _message(404, "Conversa não encontrada.")
     )

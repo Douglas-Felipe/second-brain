@@ -7,19 +7,20 @@ interface Props {
   onDraft: (text: string) => void;
   readOnly: boolean;
   asking: boolean;
-  onSave: (text: string, date: string) => Promise<void>;
+  onSave: (text: string, date: string) => Promise<boolean>;
   onAsk: (question: string) => void;
   onStop: () => void;
 }
 
 export function Composer({ draft, onDraft, readOnly, asking, onSave, onAsk, onStop }: Props) {
-  const [date, setDate] = useState(today);
+  // Vazia significa hoje, mesmo que a página fique aberta de um dia para o outro.
+  const [date, setDate] = useState("");
   const [saving, setSaving] = useState(false);
 
   async function save() {
     if (readOnly || saving) return;
     setSaving(true);
-    await onSave(draft, date || today());
+    if (await onSave(draft, date || today())) setDate("");
     setSaving(false);
   }
 
@@ -36,7 +37,7 @@ export function Composer({ draft, onDraft, readOnly, asking, onSave, onAsk, onSt
         <input
           type="date"
           aria-label="Data da anotação"
-          value={date}
+          value={date || today()}
           onChange={(event) => setDate(event.target.value)}
         />
       )}

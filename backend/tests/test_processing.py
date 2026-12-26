@@ -66,7 +66,7 @@ def test_edit_during_processing_discards_old_result(
 ):
     def edit():
         with session_factory() as session:
-            update_entry(session, entry.id, "texto novo", entry.entry_date)
+            update_entry(session, entry.id, "texto novo", entry.entry_date, entry.version)
 
     embedder.before_return = edit
     assert process_entry(entry.id, deps) is Outcome.STALE
@@ -89,7 +89,7 @@ def test_date_change_during_processing_keeps_the_result(
 ):
     def move():
         with session_factory() as session:
-            update_entry(session, entry.id, entry.text, date(2026, 1, 1))
+            update_entry(session, entry.id, entry.text, date(2026, 1, 1), entry.version)
 
     embedder.before_return = move
     assert process_entry(entry.id, deps) is Outcome.DONE

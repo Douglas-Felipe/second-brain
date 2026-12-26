@@ -4,7 +4,7 @@ import pytest
 from conftest import BrokenQueue
 from sqlalchemy import func, select
 
-from second_brain.models import Chunk, Entry
+from second_brain.models import Chunk, Conversation, Entry, Message
 
 
 def save(client, text="Estudei RAG", entry_date="2026-03-12"):
@@ -97,7 +97,8 @@ def test_update_increments_version_and_resets_status(client, queue, session_fact
         entry = session.get(Entry, entry_id)
         entry.status, entry.attempts = "falhou", 3
     response = client.put(
-        f"/api/entries/{entry_id}", json={"text": "novo", "entry_date": "2026-03-13"}
+        f"/api/entries/{entry_id}",
+        json={"text": "novo", "entry_date": "2026-03-13", "version": 1},
     )
     assert response.status_code == 200
     with session_factory() as session:
@@ -117,7 +118,8 @@ def test_changing_only_the_date_keeps_the_index(client, queue, session_factory):
     add_chunk(session_factory, entry_id)
     with session_factory.begin() as session:
         session.get(Entry, entry_id).status = "pronta"
-    client.put(f"/api/entries/{entry_id}", json={"text": "Estudei RAG", "entry_date": "2026-01-02"})
+    body = {"text": "Estudei RAG", "entry_date": "2026-01-02", "version": 1}
+    assert client.put(f"/api/entries/{entry_id}", json=body).status_code == 200
     with session_factory() as session:
         entry = session.get(Entry, entry_id)
         assert (entry.entry_date, entry.status) == (date(2026, 1, 2), "pronta")
@@ -136,7 +138,7 @@ def test_delete_removes_chunks(client, session_factory):
 
 @pytest.mark.parametrize("method", ["GET", "PUT", "DELETE"])
 def test_missing_entry_is_404(client, method):
-    body = {"text": "oi", "entry_date": "2026-03-12"} if method == "PUT" else None
+    body = {"text": "oi", "entry_date": "2026-03-12", "version": 1} if method == "PUT" else None
     response = client.request(method, "/api/entries/999", json=body)
     assert response.status_code == 404
     assert response.json()["message"] == "Anotação não encontrada."
@@ -144,3 +146,34 @@ def test_missing_entry_is_404(client, method):
 
 def test_health(client):
     assert client.get("/healthz").json() == {"status": "ok"}
+
+
+def test_edit_from_an_old_version_is_refused(client, add_entry):
+    entry = add_entry("original")
+    path = f"/api/entries/{entry.id}"
+    body = {"entry_date": "2026-03-12", "version": entry.version}
+    assert client.put(path, json=body | {"text": "do celular"}).json()["version"] == 2
+    response = client.put(path, json=body | {"text": "do computador"})
+    assert response.status_code == 409
+    assert client.get(path).json()["text"] == "do celular"
+
+
+@pytest.mark.parametrize("change", ["edit", "delete"])
+def test_changed_entry_leaves_past_answers(client, add_entry, session_factory, change):
+    cited, other = add_entry("segredo"), add_entry("outra")
+    with session_factory.begin() as session:
+        conversation = Conversation()
+        session.add(conversation)
+        session.flush()
+        for entry in (cited, other):
+            reply = Message(role="assistant", text=entry.text, source_entry_ids=[entry.id])
+            reply.conversation_id = conversation.id
+            session.add(reply)
+    path = f"/api/entries/{cited.id}"
+    if change == "edit":
+        client.put(path, json={"text": "novo", "entry_date": "2026-03-12", "version": 1})
+    else:
+        client.delete(path)
+    with session_factory() as session:
+        texts = session.scalars(select(Message.text).order_by(Message.id)).all()
+    assert "segredo" not in texts[0] and texts[1] == "outra"

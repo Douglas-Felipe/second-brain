@@ -49,7 +49,7 @@ export function Answer({ turn, onOpen }: Props) {
         )}
         {turn.partial && (
           <p className="notice">
-            Resultado parcial: a busca por significado não cobriu todas as anotações.
+            Resultado parcial: a busca ainda não cobre todas as anotações.
           </p>
         )}
       </div>

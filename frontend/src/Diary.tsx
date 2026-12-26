@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 
 import * as api from "./api";
 import { Answer, type Turn } from "./Answer";
@@ -13,7 +20,7 @@ const POLL_MS = 3000;
 interface Props {
   demo: boolean;
   draft: string;
-  onDraft: (text: string) => void;
+  onDraft: Dispatch<SetStateAction<string>>;
   onSessionEnd: () => void;
 }
 
@@ -58,7 +65,9 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
     void refresh();
   }, [refresh]);
 
-  const waiting = page?.items.some((entry) => ["pendente", "processando"].includes(entry.status));
+  // Sem limite de IA nada anda, e consultar à toa manteria o banco acordado.
+  const hasBudget = budget !== null && budget.ratio < 1;
+  const waiting = hasBudget && page?.items.some((entry) => ["pendente", "processando"].includes(entry.status));
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => {
@@ -75,11 +84,15 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
       await action();
     } catch (failure) {
       fail(failure);
+      if (failure instanceof api.ApiError && failure.status === 409) void refresh();
       return false;
     }
     await refresh();
     return true;
   }
+
+  // O que foi escrito depois do envio continua no campo.
+  const clearDraft = (sent: string) => onDraft((current) => (current === sent ? "" : current));
 
   async function ask(question: string) {
     const controller = new AbortController();
@@ -106,7 +119,7 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
             const { conversation_id, sources, grounded, partial } = event.data;
             setConversationId(conversation_id);
             update(() => ({ sources, grounded, partial, state: "done" }));
-            onDraft("");
+            clearDraft(question);
           }
           if (event.name === "error") {
             discard();
@@ -162,9 +175,12 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
           onDraft={onDraft}
           readOnly={demo}
           asking={request !== null}
-          onSave={async (text, date) => {
-            if (await change(() => api.createEntry(text, date))) onDraft("");
-          }}
+          onSave={(text, date) =>
+            change(async () => {
+              await api.createEntry(text, date);
+              clearDraft(text);
+            })
+          }
           onAsk={(question) => void ask(question)}
           onStop={() => request?.abort()}
         />
@@ -197,7 +213,9 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
           filter={filter}
           onFilter={setFilter}
           readOnly={demo}
-          onUpdate={(id, text, date) => change(() => api.updateEntry(id, text, date))}
+          onUpdate={(id, text, date, version) =>
+            change(() => api.updateEntry(id, text, date, version))
+          }
           onDelete={(id) => change(() => api.deleteEntry(id))}
           onRetry={(id) => void change(() => api.retryEntry(id))}
         />

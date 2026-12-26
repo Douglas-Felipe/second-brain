@@ -18,18 +18,20 @@ interface Props {
   filter: Filter;
   onFilter: (filter: Filter) => void;
   readOnly: boolean;
-  onUpdate: (id: number, text: string, date: string) => Promise<boolean>;
+  onUpdate: (id: number, text: string, date: string, version: number) => Promise<boolean>;
   onDelete: (id: number) => Promise<boolean>;
   onRetry: (id: number) => void;
 }
 
 function Editor({ entry, onSave, onCancel }: {
   entry: Entry;
-  onSave: (text: string, date: string) => void;
+  onSave: (text: string, date: string, version: number) => void;
   onCancel: () => void;
 }) {
   const [text, setText] = useState(entry.text);
   const [date, setDate] = useState(entry.entry_date);
+  // A lista se atualiza sozinha; vale a versão que a pessoa abriu.
+  const [version] = useState(entry.version);
   return (
     <>
       <input
@@ -47,7 +49,7 @@ function Editor({ entry, onSave, onCancel }: {
           onChange={(event) => setText(event.target.value)}
         />
         <div className="actions">
-          <button className="primary" onClick={() => onSave(text, date || entry.entry_date)}>
+          <button className="primary" onClick={() => onSave(text, date || entry.entry_date, version)}>
             Salvar
           </button>
           <button onClick={onCancel}>Cancelar</button>
@@ -112,8 +114,8 @@ export function EntryList({ page, filter, onFilter, readOnly, onUpdate, onDelete
               <Editor
                 entry={entry}
                 onCancel={() => setEditing(null)}
-                onSave={async (text, date) => {
-                  if (await onUpdate(entry.id, text, date)) setEditing(null);
+                onSave={async (text, date, version) => {
+                  if (await onUpdate(entry.id, text, date, version)) setEditing(null);
                 }}
               />
             ) : (

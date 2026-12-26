@@ -23,7 +23,7 @@ from sqlalchemy import select
 from second_brain.citations import CitationFilter
 from second_brain.entries import list_entries
 from second_brain.llm.usage import BudgetExceeded, Usage
-from second_brain.models import Conversation, Message
+from second_brain.models import Conversation, Entry, Message
 from second_brain.processing import Deps
 from second_brain.search import search
 from second_brain.telemetry import annotate, current_trace_id, log_event, traced
@@ -69,7 +69,7 @@ class Event:
 
 @dataclass
 class Evidence:
-    """O que as ferramentas já mostraram ao modelo nesta pergunta."""
+    """O que o modelo já viu: resultados das ferramentas e fontes da conversa."""
 
     entry_dates: dict[int, date] = field(default_factory=dict)
     partial: bool = False
@@ -157,10 +157,14 @@ def _call_model(
             round((time.monotonic() - started) * 1000),
             outcome,
             sum(len(str(message.content)) for message in messages),
+            len(str(received.content)) if received else 0,
         )
 
 
-def _load_history(deps: AgentDeps, conversation_id: UUID) -> list[BaseMessage]:
+def _load_history(
+    deps: AgentDeps, conversation_id: UUID
+) -> tuple[list[BaseMessage], dict[int, date]]:
+    """As últimas mensagens e as datas das anotações que elas citaram e ainda existem."""
     with deps.session_factory() as session:
         if session.get(Conversation, conversation_id) is None:
             raise ConversationNotFound
@@ -169,11 +173,14 @@ def _load_history(deps: AgentDeps, conversation_id: UUID) -> list[BaseMessage]:
             .where(Message.conversation_id == conversation_id)
             .order_by(Message.id.desc())
             .limit(HISTORY_MESSAGES)
-        )
-        return [
+        ).all()
+        cited = {entry_id for message in latest for entry_id in message.source_entry_ids}
+        dates = session.execute(select(Entry.id, Entry.entry_date).where(Entry.id.in_(cited)))
+        history: list[BaseMessage] = [
             HumanMessage(message.text) if message.role == "user" else AIMessage(message.text)
-            for message in reversed(list(latest))
+            for message in reversed(latest)
         ]
+        return history, {row.id: row.entry_date for row in dates}
 
 
 def _save_messages(
@@ -193,8 +200,12 @@ def _save_messages(
 
 
 def answer(question: str, conversation_id: UUID | None, deps: AgentDeps) -> Generator[Event]:
-    history = _load_history(deps, conversation_id) if conversation_id else []
-    return traced("ask", _handle_errors(_answer(question, conversation_id, history, deps)))
+    history: list[BaseMessage] = []
+    evidence = Evidence()
+    if conversation_id:
+        history, evidence.entry_dates = _load_history(deps, conversation_id)
+    events = _answer(question, conversation_id, history, evidence, deps)
+    return traced("ask", _handle_errors(events))
 
 
 def _handle_errors(events: Generator[Event]) -> Generator[Event]:
@@ -212,10 +223,13 @@ def _handle_errors(events: Generator[Event]) -> Generator[Event]:
 
 
 def _answer(
-    question: str, conversation_id: UUID | None, history: list[BaseMessage], deps: AgentDeps
+    question: str,
+    conversation_id: UUID | None,
+    history: list[BaseMessage],
+    evidence: Evidence,
+    deps: AgentDeps,
 ) -> Generator[Event]:
     started = time.monotonic()
-    evidence = Evidence()
     tools = _build_tools(deps, evidence)
     model = deps.chat_model.bind_tools(list(tools.values()))
     today = deps.today()

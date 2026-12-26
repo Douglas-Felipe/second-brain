@@ -116,12 +116,16 @@ class Meter:
         duration_ms: int,
         outcome: str,
         input_chars: int,
+        output_chars: int = 0,
     ) -> None:
         price = self._prices.get(model)
-        # Uma chamada interrompida pode ter sido cobrada mesmo sem informar os tokens.
-        billed = usage or Usage(input_chars // CHARS_PER_TOKEN, 0)
-        cost = usage.cost(price) if usage and price else None
-        budget = billed.cost(price or self._worst_price)
+        complete = usage is not None and outcome == "ok"
+        cost = usage.cost(price) if usage and price and complete else None
+        budget = usage.cost(price or self._worst_price) if usage else Decimal(0)
+        if not complete:
+            # Uma chamada interrompida é cobrada, mas informa os tokens só em parte ou não informa.
+            estimate = Usage(input_chars // CHARS_PER_TOKEN, output_chars // CHARS_PER_TOKEN)
+            budget = max(budget, estimate.cost(price or self._worst_price))
         with self._session_factory.begin() as session:
             # Um registro por vez, para que exatamente um perceba cada limite cruzado.
             session.execute(select(func.pg_advisory_xact_lock(func.hashtext("llm_usage"))))

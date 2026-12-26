@@ -5,6 +5,7 @@ export interface Entry {
   text: string;
   entry_date: string;
   status: Status;
+  version: number;
 }
 
 export interface EntryPage {
@@ -88,8 +89,8 @@ export function listEntries(start: string, end: string, limit: number): Promise<
 
 export const createEntry = (text: string, entry_date: string) =>
   send("/entries", { method: "POST", json: { text, entry_date } });
-export const updateEntry = (id: number, text: string, entry_date: string) =>
-  send(`/entries/${id}`, { method: "PUT", json: { text, entry_date } });
+export const updateEntry = (id: number, text: string, entry_date: string, version: number) =>
+  send(`/entries/${id}`, { method: "PUT", json: { text, entry_date, version } });
 export const deleteEntry = (id: number) => send(`/entries/${id}`, { method: "DELETE" });
 export const retryEntry = (id: number) => send(`/entries/${id}/retry`, { method: "POST" });
 
