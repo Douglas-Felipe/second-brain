@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from second_brain import entries
 from second_brain.config import Settings, get_settings
 from second_brain.db import SessionFactory, create_db_engine, create_session_factory
+from second_brain.llm.usage import Meter, load_prices
 from second_brain.models import Entry
 from second_brain.queue import NullQueue, Queue
 
@@ -120,6 +121,18 @@ def delete_entry(entry_id: int, session: SessionDep) -> None:
     entries.delete_entry(session, entry_id)
 
 
+@router.get("/budget")
+def budget(request: Request) -> dict[str, float | bool]:
+    meter: Meter = request.app.state.meter
+    status = meter.month_status()
+    return {
+        "spent_usd": float(status.spent_usd),
+        "limit_usd": float(status.limit_usd),
+        "ratio": float(status.ratio),
+        "has_unknown_costs": status.has_unknown_costs,
+    }
+
+
 def _message(status: int, message: str) -> JSONResponse:
     return JSONResponse({"message": message}, status_code=status)
 
@@ -137,6 +150,9 @@ def create_app(settings: Settings, *, session_factory: SessionFactory, queue: Qu
     app = FastAPI(title="Segundo cérebro", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.session_factory = session_factory
     app.state.queue = queue
+    app.state.meter = Meter(
+        session_factory, load_prices(), settings.monthly_ai_limit_usd, settings.app_timezone
+    )
     app.include_router(router)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(
