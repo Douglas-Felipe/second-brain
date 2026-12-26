@@ -1,30 +1,40 @@
+import json
 import logging
 import time
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import closing
 from datetime import date, datetime
 from typing import Annotated
+from uuid import UUID
 
+from anyio import CancelScope
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from langchain_core.language_models import BaseChatModel
 from pydantic import AfterValidator, BaseModel, ConfigDict
 from pydantic_core import PydanticCustomError
 from sqlalchemy.orm import Session
+from starlette.types import Receive, Scope, Send
 
 from second_brain import entries
+from second_brain.agent import ConversationNotFound, Event, answer
 from second_brain.config import Settings, get_settings
 from second_brain.db import SessionFactory
 from second_brain.llm.embeddings import Embedder
+from second_brain.llm.providers import build_chat_model
 from second_brain.llm.usage import Meter, load_prices
 from second_brain.models import Entry
 from second_brain.processing import Deps, sweep
 from second_brain.queue import Queue
-from second_brain.runtime import build_deps, build_queue
+from second_brain.runtime import build_agent_deps, build_deps, build_queue
 from second_brain.worker import create_worker_router
 
 logger = logging.getLogger(__name__)
 
 MAX_ENTRY_CHARS = 100_000
+MAX_QUESTION_CHARS = 2_000
 SWEEP_INTERVAL_SECONDS = 600
 
 
@@ -147,6 +157,50 @@ def delete_entry(entry_id: int, session: SessionDep) -> None:
     entries.delete_entry(session, entry_id)
 
 
+def _question(text: str) -> str:
+    if not text.strip():
+        raise PydanticCustomError("text", "Escreva a pergunta.")
+    if len(text) > MAX_QUESTION_CHARS:
+        raise PydanticCustomError("text", "A pergunta passa do limite de 2.000 caracteres.")
+    return text
+
+
+class AskInput(BaseModel):
+    question: Annotated[StorableText, AfterValidator(_question)]
+    conversation_id: UUID | None = None
+
+
+def _server_sent(events: Generator[Event]) -> Generator[str]:
+    with closing(events):
+        for event in events:
+            data = json.dumps(event.data, ensure_ascii=False)
+            yield f"event: {event.name}\ndata: {data}\n\n"
+
+
+class EventStream(StreamingResponse):
+    """Encerra a geração quando o navegador desconecta, para que o gasto seja registrado."""
+
+    def __init__(self, events: Generator[Event]) -> None:
+        self._events = _server_sent(events)
+        super().__init__(
+            self._events,
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with CancelScope(shield=True):
+                await run_in_threadpool(self._events.close)
+
+
+@router.post("/ask")
+def ask(body: AskInput, request: Request) -> EventStream:
+    return EventStream(answer(body.question, body.conversation_id, request.app.state.agent))
+
+
 @router.get("/budget")
 def budget(request: Request) -> dict[str, float | bool]:
     deps: Deps = request.app.state.deps
@@ -173,26 +227,38 @@ def _validation_error(request: Request, error: Exception) -> JSONResponse:
 
 
 def create_app(
-    settings: Settings, *, session_factory: SessionFactory, queue: Queue, embedder: Embedder
+    settings: Settings,
+    *,
+    session_factory: SessionFactory,
+    queue: Queue,
+    embedder: Embedder,
+    chat_model: BaseChatModel | None,
 ) -> FastAPI:
     meter = Meter(
         session_factory, load_prices(), settings.monthly_ai_limit_usd, settings.app_timezone
     )
-    return _create_app(settings, Deps(session_factory, embedder, meter), queue)
+    return _create_app(settings, Deps(session_factory, embedder, meter), queue, chat_model)
 
 
-def _create_app(settings: Settings, deps: Deps, queue: Queue) -> FastAPI:
+def _create_app(
+    settings: Settings, deps: Deps, queue: Queue, chat_model: BaseChatModel | None
+) -> FastAPI:
     app = FastAPI(title="Segundo cérebro", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.deps = deps
     app.state.queue = queue
     app.state.next_sweep = 0.0
-    if settings.app_role == "worker":
+    # O worker não tem modelo de resposta nem rotas do diário.
+    if chat_model is None:
         app.include_router(create_worker_router(deps, queue))
     else:
+        app.state.agent = build_agent_deps(settings, deps, chat_model)
         app.include_router(router)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(
         entries.EntryNotFound, lambda request, error: _message(404, "Anotação não encontrada.")
+    )
+    app.add_exception_handler(
+        ConversationNotFound, lambda request, error: _message(404, "Conversa não encontrada.")
     )
 
     @app.get("/healthz")
@@ -205,4 +271,6 @@ def _create_app(settings: Settings, deps: Deps, queue: Queue) -> FastAPI:
 def production_app() -> FastAPI:
     settings = get_settings()
     deps = build_deps(settings)
-    return _create_app(settings, deps, build_queue(settings, deps))
+    is_api = settings.app_role == "api"
+    chat_model = build_chat_model(settings.llm_model, settings) if is_api else None
+    return _create_app(settings, deps, build_queue(settings, deps), chat_model)
