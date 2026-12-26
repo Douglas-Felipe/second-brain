@@ -1,0 +1,66 @@
+import pytest
+from evals import retrieval
+from evals.retrieval import MissingVectors, SavedEmbedder, failures, recall_at_k
+from fakes import FakeEmbedder
+
+
+@pytest.mark.parametrize(
+    ("retrieved", "relevant", "expected"),
+    [
+        ([1, 2, 3], {1, 2}, 1.0),
+        ([1, 9, 8], {1, 2}, 0.5),
+        ([], {1}, 0.0),
+        ([1, 1, 1], {1, 2}, 0.5),
+    ],
+)
+def test_recall(retrieved, relevant, expected):
+    assert recall_at_k(retrieved, relevant) == expected
+
+
+def test_recall_ignores_what_comes_after_k():
+    assert recall_at_k([9, 8, 1], {1}, k=2) == 0.0
+
+
+@pytest.mark.parametrize(
+    ("hybrid", "vector", "text", "count"),
+    [(0.85, 0.85, 0.5, 0), (0.84, 0.5, 0.5, 1), (0.9, 0.95, 0.5, 1), (0.8, 0.5, 0.9, 2)],
+)
+def test_hybrid_must_reach_the_goal_and_not_lose(hybrid, vector, text, count):
+    assert len(failures({"hybrid": hybrid, "vector": vector, "text": text})) == count
+
+
+def test_saved_vectors_survive_the_file_and_reject_unknown_text(tmp_path):
+    path = tmp_path / "vectors.json.gz"
+    fake = FakeEmbedder("fake:modelo")
+    SavedEmbedder.create(fake, ["Estudei pgvector"], ["O que estudei?"]).save(path)
+    saved = SavedEmbedder.load(path)
+    assert saved.model == "fake:modelo"
+    assert saved.embed_query("O que estudei?").vectors == [fake.vector("O que estudei?")]
+    # O provedor trata pergunta e documento de formas diferentes.
+    with pytest.raises(MissingVectors):
+        saved.embed_documents(["O que estudei?"])
+
+
+@pytest.fixture
+def run(tmp_path, monkeypatch):
+    monkeypatch.setattr(retrieval, "VECTORS", tmp_path)
+    monkeypatch.setattr(retrieval, "provider_embedder", FakeEmbedder)
+    return retrieval.main
+
+
+def test_whole_run_compares_the_three_modes(run, capsys):
+    code = run(["--embedding-model", "fake:modelo", "--refresh-vectors"])
+    printed = capsys.readouterr().out
+    for word in ("híbrida", "vetorial", "textual", "sem período"):
+        assert word in printed
+    # Contar palavras não basta para a meta: o comando precisa reprovar.
+    assert code == 1
+    assert "Reprovado" in printed
+
+
+def test_without_vectors_only_text_is_measured_and_the_run_fails(run, capsys):
+    assert run(["--embedding-model", "fake:modelo"]) == 1
+    printed = capsys.readouterr().out
+    assert "textual" in printed
+    assert "vetorial" not in printed
+    assert "--refresh-vectors" in printed

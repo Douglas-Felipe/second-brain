@@ -38,6 +38,7 @@ packages = ["src/second_brain"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".."]
 addopts = "-m 'not live' --strict-markers"
 markers = ["live: chama provedores reais e gasta dinheiro"]
 
