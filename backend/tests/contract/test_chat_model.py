@@ -52,7 +52,11 @@ def collect(model, messages):
 
 
 def run_tools(model, prompt, tools):
-    """Reenvia o histórico completo a cada rodada, como o agente faz."""
+    """Reenvia o histórico completo a cada rodada, como o agente faz.
+
+    Devolve as ferramentas na ordem em que apareceram, sem repetir: alguns modelos
+    pedem várias buscas parecidas de uma vez, e isso é permitido.
+    """
     by_name = {item.name: item for item in tools}
     bound = model.bind_tools(tools)
     messages, called = [HumanMessage(prompt)], []
@@ -60,7 +64,7 @@ def run_tools(model, prompt, tools):
         _, reply = collect(bound, messages)
         messages.append(reply)
         if not reply.tool_calls:
-            return called, reply.text
+            return list(dict.fromkeys(called)), reply.text
         for call in reply.tool_calls:
             called.append(call["name"])
             output = by_name[call["name"]].invoke(call["args"])
