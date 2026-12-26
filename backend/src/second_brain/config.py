@@ -31,7 +31,9 @@ class ConfigError(Exception):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_ignore_empty=True, hide_input_in_errors=True)
 
+    app_role: Literal["api", "worker"] = "api"
     database_url: SecretStr
+    queue_url: str | None = None
     app_timezone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
     llm_model: str
     llm_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max"] = "low"

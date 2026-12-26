@@ -54,6 +54,15 @@ def update_entry(session: Session, entry_id: int, text: str, entry_date: date) -
     return entry
 
 
+def retry_entry(session: Session, entry_id: int) -> Entry:
+    entry = get_entry(session, entry_id, lock=True)
+    if entry.status == "falhou":
+        entry.status = "pendente"
+        entry.attempts = 0
+    session.commit()
+    return entry
+
+
 def delete_entry(session: Session, entry_id: int) -> None:
     session.execute(delete(Entry).where(Entry.id == get_entry(session, entry_id).id))
     session.commit()

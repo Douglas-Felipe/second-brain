@@ -1,10 +1,13 @@
 import os
 from datetime import date
+from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
+from fakes import FakeEmbedder
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -91,6 +94,7 @@ def make_client(settings, session_factory):
     clients = []
 
     def make(queue, **overrides):
+        overrides = {"embedder": FakeEmbedder(), **overrides}
         app = create_app(settings, session_factory=session_factory, queue=queue, **overrides)
         client = TestClient(app).__enter__()
         clients.append(client)
@@ -115,3 +119,32 @@ def add_entry(session_factory):
             return create_entry(session, text, entry_date)
 
     return add
+
+
+@pytest.fixture
+def embedder():
+    return FakeEmbedder()
+
+
+@pytest.fixture
+def make_deps(session_factory, embedder):
+    from second_brain.llm.usage import Meter, load_prices
+    from second_brain.processing import Deps
+
+    def make(limit="10"):
+        meter = Meter(session_factory, load_prices(), Decimal(limit), ZoneInfo("America/Sao_Paulo"))
+        return Deps(session_factory, embedder, meter)
+
+    return make
+
+
+@pytest.fixture
+def deps(make_deps):
+    return make_deps()
+
+
+@pytest.fixture
+def deps_over_budget(make_deps):
+    deps = make_deps("0.000001")
+    deps.meter.record("answer", "novo:modelo", None, 1, "ok", 1_000_000)
+    return deps
