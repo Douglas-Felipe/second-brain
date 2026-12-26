@@ -81,9 +81,9 @@ def test_without_vectors_only_text_is_measured_and_the_run_fails(run, capsys):
 @pytest.mark.parametrize("path", sorted(retrieval.VECTORS.glob("*.json.gz")), ids=lambda p: p.name)
 def test_every_text_and_question_has_a_saved_vector(path):
     saved = SavedEmbedder.load(path)
-    for entry in retrieval._read("entries.json"):
+    for entry in retrieval.read_dataset("entries.json"):
         saved.embed_documents(split_text(entry["text"]))
-    for question in retrieval._read("questions.json"):
+    for question in retrieval.read_dataset("questions.json"):
         saved.embed_query(question["question"])
 
 

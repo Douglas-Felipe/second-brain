@@ -131,7 +131,13 @@ def provider_embedder(spec: str) -> Embedder:
     return HttpEmbedder(spec, key)
 
 
-def _read(name: str, dataset: Path = DATASET) -> list[dict[str, Any]]:
+def vectors_path(dataset: Path, model: str) -> Path:
+    # Os vetores guardam o texto: os de um dataset privado ficam junto dele, fora do Git.
+    folder = VECTORS if dataset == DATASET.resolve() else dataset / "vectors"
+    return folder / f"{model.replace(':', '_').replace('/', '_')}.json.gz"
+
+
+def read_dataset(name: str, dataset: Path = DATASET) -> list[dict[str, Any]]:
     content: list[dict[str, Any]] = json.loads((dataset / name).read_text(encoding="utf-8"))
     return content
 
@@ -213,11 +219,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dataset", type=Path, default=DATASET, help="ex.: evals/private/vault")
     options = parser.parse_args(argv)
     dataset = options.dataset.resolve()
-    entries, questions = _read("entries.json", dataset), _read("questions.json", dataset)
+    entries, questions = (
+        read_dataset("entries.json", dataset),
+        read_dataset("questions.json", dataset),
+    )
     chunks = [chunk for entry in entries for chunk in split_text(entry["text"])]
-    # Os vetores guardam o texto: os de um dataset privado ficam junto dele, fora do Git.
-    vectors = VECTORS if dataset == DATASET.resolve() else dataset / "vectors"
-    path = vectors / f"{options.embedding_model.replace(':', '_').replace('/', '_')}.json.gz"
+    path = vectors_path(dataset, options.embedding_model)
     if options.refresh_vectors:
         embedder = provider_embedder(options.embedding_model)
         SavedEmbedder.create(embedder, chunks, [item["question"] for item in questions]).save(path)
