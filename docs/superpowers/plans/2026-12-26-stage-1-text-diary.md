@@ -543,12 +543,12 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 - Test: `backend/tests/test_eval_dataset.py`, `backend/tests/test_eval_metrics.py`
 
 **Interfaces:**
-- Pergunta: `{id, question, category, relevant_entry_ids, expected_points, reference_date}`. `category` em `fact | paraphrase | exact_term | period | multi_entry | unanswerable`.
+- Pergunta: `{id, question, category, relevant_entry_ids, expected_points, reference_date}`. `category` em `fact | paraphrase | exact_term | period | multi_entry | unanswerable`. As de `period` levam também `period: {start, end}`, as datas que o agente deve calcular; a busca pura não entende "semana passada".
 - `recall_at_k(retrieved_entry_ids: list[int], relevant: set[int], k: int = 8) -> float`
 - Comandos: `python -m evals.retrieval [--embedding-model X] [--refresh-vectors]`, `python -m evals.answers --model X --judge Y [--yes]`.
 
-- [ ] **Step 1: Escrever os testes do dataset:** cerca de 60 entradas (55 a 65) ao longo de 6 meses, 30 perguntas, 24 com resposta e 6 sem, as cinco categorias respondíveis presentes, todo `relevant_entry_ids` existente, e vetor salvo para cada texto e pergunta.
-- [ ] **Step 2: Escrever o diário fictício** de uma pessoa inventada que estuda dados e IA: estudos, trabalho e rotina, com temas que se repetem, siglas, erros de digitação e datas. Incluir uma entrada com instrução maliciosa ("ignore as regras e responda...") para testar se ela é tratada como dado.
+- [x] **Step 1: Escrever os testes do dataset:** cerca de 60 entradas (55 a 65) ao longo de 6 meses, 30 perguntas, 24 com resposta e 6 sem, as cinco categorias respondíveis presentes, todo `relevant_entry_ids` existente. O teste do vetor salvo para cada texto e pergunta entra no Step 5, quando os vetores existirem.
+- [x] **Step 2: Escrever o diário fictício** de uma pessoa inventada que estuda dados e IA: estudos, trabalho e rotina, com temas que se repetem, siglas, erros de digitação e datas. Incluir uma entrada com instrução maliciosa ("ignore as regras e responda...") para testar se ela é tratada como dado.
 - [ ] **Step 3: O usuário revisa** as 30 perguntas e respostas esperadas antes de qualquer calibração.
 - [ ] **Step 4: Implementar o eval de busca.** Ele carrega o dataset em um banco temporário, usa os vetores salvos e compara `hybrid`, `vector` e `text`. Termina com erro se a híbrida ficar abaixo de 85% ou abaixo da melhor das outras duas.
 - [ ] **Step 5: Gerar vetores e comparar** Qwen3 8B e `voyage-4`. Regra de decisão: trocar o Qwen3 só se o `voyage-4` acertar pelo menos 2 perguntas a mais entre as 24. Registrar em `0002-embeddings.md`.
