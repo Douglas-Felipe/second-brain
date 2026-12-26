@@ -1,0 +1,59 @@
+from datetime import date
+
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+
+from second_brain.models import Chunk, Entry
+
+
+class EntryNotFound(Exception):
+    pass
+
+
+def get_entry(session: Session, entry_id: int, *, lock: bool = False) -> Entry:
+    entry = session.get(Entry, entry_id, with_for_update=lock)
+    if entry is None:
+        raise EntryNotFound
+    return entry
+
+
+def create_entry(session: Session, text: str, entry_date: date) -> Entry:
+    entry = Entry(text=text, entry_date=entry_date)
+    session.add(entry)
+    session.commit()
+    session.refresh(entry)
+    return entry
+
+
+def list_entries(
+    session: Session, start: date | None, end: date | None, limit: int, offset: int
+) -> tuple[list[Entry], int]:
+    query = select(Entry)
+    if start is not None:
+        query = query.where(Entry.entry_date >= start)
+    if end is not None:
+        query = query.where(Entry.entry_date <= end)
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    page = query.order_by(Entry.entry_date.desc(), Entry.id.desc()).limit(limit).offset(offset)
+    return list(session.scalars(page)), total
+
+
+def update_entry(session: Session, entry_id: int, text: str, entry_date: date) -> Entry:
+    entry = get_entry(session, entry_id, lock=True)
+    entry.entry_date = entry_date
+    entry.updated_at = func.now()
+    if text != entry.text:
+        entry.text = text
+        entry.version += 1
+        entry.status = "pendente"
+        entry.attempts = 0
+        # O texto antigo some da busca já, sem esperar a nova indexação.
+        session.execute(delete(Chunk).where(Chunk.entry_id == entry_id))
+    session.commit()
+    session.refresh(entry)
+    return entry
+
+
+def delete_entry(session: Session, entry_id: int) -> None:
+    session.execute(delete(Entry).where(Entry.id == get_entry(session, entry_id).id))
+    session.commit()
