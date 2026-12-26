@@ -366,7 +366,7 @@ replace(plainto_tsquery('portuguese_unaccent', :q)::text, '&', '|')::tsquery
 **Interfaces:**
 - `CitationFilter(allowed: set[int])`: `feed(text: str) -> str`, `finish() -> str`, `cited: set[int]`. Formato da citação: `[#123]`, em que 123 é o `entry_id`.
 - `answer(question: str, conversation_id: UUID | None, deps: AgentDeps) -> Iterator[Event]`. `AgentDeps` acrescenta `chat_model`, `today: Callable[[], date]` a `Deps`.
-- Ferramentas: `search_diary(query, start_date?, end_date?)` e `list_entries_by_period(start_date, end_date)`. A segunda devolve até 30 entradas com até 1.000 caracteres cada, o total existente e a marca `truncated`.
+- Ferramentas: `search_diary(query, start_date?, end_date?)` e `list_entries_by_period(start_date, end_date)`. A segunda devolve até 30 entradas com até 1.000 caracteres cada, o total existente e a marca [texto cortado] nas que passam disso.
 - HTTP: `POST /api/ask` com `{question, conversation_id?}`, resposta em SSE:
 
 | Evento | Dados |

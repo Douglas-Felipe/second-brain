@@ -112,14 +112,28 @@ def test_model_that_never_stops_searching_ends_with_error(make_assistant, entry)
     assert len(assistant.chat.model.received) == 7
 
 
-def test_period_tool_reports_total_and_truncation(make_assistant, add_entry):
+def test_only_the_shortened_entry_is_marked(make_assistant, add_entry):
+    add_entry("curta")
+    add_entry("x" * 1500)
+    period = {"start_date": "2026-03-01", "end_date": "2026-03-31"}
+    assistant = make_assistant(("", [("list_entries_by_period", period)]), "Ok.")
+    ask(assistant)
+    result = assistant.chat.model.received[-1][-1].content
+    assert 'total="2" mostradas="2"' in result
+    assert result.count("[texto cortado]") == 1
+    assert "x[texto cortado]" in result
+    # O modelo já repetiu este nome para o usuário.
+    assert "truncated" not in result + assistant.chat.model.received[0][0].content
+
+
+def test_period_tool_reports_total_and_shortens_entries(make_assistant, add_entry):
     for number in range(31):
         add_entry(f"nota {number} " + "x" * 1500)
     period = {"start_date": "2026-03-01", "end_date": "2026-03-31"}
     assistant = make_assistant(("", [("list_entries_by_period", period)]), "Ok.")
     ask(assistant)
     result = assistant.chat.model.received[-1][-1].content
-    assert "31" in result and "truncated" in result
+    assert 'total="31" mostradas="30"' in result
     assert result.count("<anotacao ") == 30
     assert "x" * 1001 not in result
 
