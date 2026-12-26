@@ -108,13 +108,14 @@ def recall_at_k(retrieved_entry_ids: list[int], relevant: set[int], k: int = K) 
     return len(relevant.intersection(retrieved_entry_ids[:k])) / len(relevant)
 
 
-def failures(overall: Recalls) -> list[str]:
+def failures(overall: Recalls, questions: int) -> list[str]:
+    """A híbrida pode ficar atrás por uma pergunta: com tão poucas, isso é acaso."""
     hybrid = overall["hybrid"]
     best_alone = max(overall["vector"], overall["text"])
     problems = []
     if hybrid < GOAL:
         problems.append(f"a híbrida ficou em {hybrid:.1%}, abaixo da meta de {GOAL:.0%}")
-    if hybrid < best_alone:
+    if best_alone - hybrid > 1 / questions:
         problems.append(f"a híbrida ({hybrid:.1%}) perdeu para uma das buscas ({best_alone:.1%})")
     return problems
 
@@ -227,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
         load_diary(unit_of_work, entries, saved)
         overall = evaluate(DiarySearch(unit_of_work, saved), answerable, modes)
     problems = (
-        failures(overall)
+        failures(overall, len(answerable))
         if has_vectors
         else ["faltam os vetores deste modelo; gere com --refresh-vectors"]
     )

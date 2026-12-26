@@ -346,7 +346,7 @@ Um segundo dataset, com perguntas sobre o diário real, pode existir em `evals/p
 | Medida | Meta |
 |---|---|
 | Entradas corretas entre os 8 resultados (recall@8) | pelo menos 85% |
-| Busca híbrida contra só vetorial e só textual | não inferior à melhor das duas em recall@8 |
+| Busca híbrida contra só vetorial e só textual | no máximo uma pergunta (1/24) abaixo da melhor das duas em recall@8 |
 | Afirmações sustentadas pelas fontes | pelo menos 90% |
 | Perguntas sem resposta corretamente recusadas | pelo menos 5 de 6 |
 

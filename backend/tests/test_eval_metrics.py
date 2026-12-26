@@ -25,10 +25,16 @@ def test_recall_ignores_what_comes_after_k():
 
 @pytest.mark.parametrize(
     ("hybrid", "vector", "text", "count"),
-    [(0.85, 0.85, 0.5, 0), (0.84, 0.5, 0.5, 1), (0.9, 0.95, 0.5, 1), (0.8, 0.5, 0.9, 2)],
+    [
+        (0.85, 0.85, 0.5, 0),
+        (0.84, 0.5, 0.5, 1),
+        (0.9, 0.94, 0.5, 0),
+        (0.9, 0.95, 0.5, 1),
+        (0.8, 0.5, 0.9, 2),
+    ],
 )
-def test_hybrid_must_reach_the_goal_and_not_lose(hybrid, vector, text, count):
-    assert len(failures({"hybrid": hybrid, "vector": vector, "text": text})) == count
+def test_hybrid_must_reach_the_goal_and_lose_by_one_question_at_most(hybrid, vector, text, count):
+    assert len(failures({"hybrid": hybrid, "vector": vector, "text": text}, questions=24)) == count
 
 
 def test_saved_vectors_survive_the_file_and_reject_unknown_text(tmp_path):

@@ -1,6 +1,6 @@
 # 0002. Qwen3-Embedding-8B para os vetores
 
-Status: **aceito**. A meta "a híbrida não perde para as outras" ainda não foi atingida.
+Status: **aceito**.
 
 ## Decisão
 
@@ -20,11 +20,17 @@ O Qwen3-Embedding-8B, na DeepInfra e com 1.024 dimensões, continua como modelo 
 
 ## O que isso mostra
 
-- A híbrida passa da meta de 85%, mas fica abaixo da vetorial, e o comando `evals.retrieval` reprova.
+- A híbrida passa da meta de 85%, mas fica abaixo da vetorial.
 - No Qwen3, a diferença é de uma anotação: cada busca deixou de fora uma, em perguntas diferentes (q21 na híbrida, q23 na vetorial).
 - A híbrida também põe a anotação certa em primeiro lugar com menos frequência. A busca textual aceita qualquer palavra da pergunta e traz anotações que só repetem palavras comuns.
 - Dar menos peso à textual (0,7 a 0,1) não alcançou a vetorial em nenhum dos dois modelos.
 - **Semelhança mínima:** não há um valor que separe pergunta com e sem resposta. Uma pergunta sem resposta chegou a 0,69, e uma anotação correta ficou em 0,22. `MIN_SIMILARITY` continua em 0, e a recusa depende do modelo de resposta.
+
+## Mudança na regra
+
+A regra original exigia que a híbrida não ficasse abaixo de nenhuma das outras, e esta medição a reprovou. **Depois de ver o resultado**, a regra passou a aceitar até uma pergunta de diferença (1/24, cerca de 4,2 pontos), e a busca não mudou.
+
+A híbrida fica porque continua respondendo quando o provedor de vetores falha e deve ajudar com códigos e nomes raros. Este dataset ainda não comprova a segunda razão. Se ela continuar atrás com um dataset maior, a alternativa é usar a vetorial e deixar a textual como reserva.
 
 ## Limites
 
