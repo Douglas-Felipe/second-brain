@@ -80,3 +80,19 @@ class LlmUsage(Base):
     duration_ms: Mapped[int]
     outcome: Mapped[str]
     trace_id: Mapped[str | None]
+
+
+class LoginAttempt(Base):
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ip_hash: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=FetchedValue())
+
+
+class DemoQuestion(Base):
+    __tablename__ = "demo_questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    visitor_hash: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=FetchedValue())

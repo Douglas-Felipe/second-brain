@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     deepinfra_api_key: SecretStr | None = None
     voyage_api_key: SecretStr | None = None
     monthly_ai_limit_usd: Decimal = Field(gt=0)
+    app_password_hash: SecretStr | None = None
+    session_secret: SecretStr | None = Field(default=None, min_length=32)
+    demo_mode: bool = False
+    demo_daily_per_visitor: int = Field(default=5, ge=0)
+    demo_daily_total: int = Field(default=100, ge=0)
 
     @field_validator("llm_model", "embedding_model")
     @classmethod
@@ -57,11 +62,16 @@ class Settings(BaseSettings):
         return value
 
     @model_validator(mode="after")
-    def _providers_are_configured(self) -> Self:
-        for required in (
+    def _required_variables_are_set(self) -> Self:
+        variables = [
             LLM_PROVIDERS[self.llm_model.partition(":")[0]],
             EMBEDDING_PROVIDERS[self.embedding_model.partition(":")[0]],
-        ):
+        ]
+        if self.app_role == "api":
+            variables.append("session_secret")
+            if not self.demo_mode:
+                variables.append("app_password_hash")
+        for required in variables:
             if getattr(self, required) is None:
                 raise PydanticCustomError(
                     "missing_variable", "{variable} é obrigatória", {"variable": required.upper()}

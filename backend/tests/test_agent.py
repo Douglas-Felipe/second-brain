@@ -210,7 +210,8 @@ def test_unknown_conversation_is_404(client):
 
 
 def test_browser_closing_the_page_records_usage(make_client, queue, answers):
-    app = make_client(queue, chat_model=scripted(["pedaço "] * 100_000)).app
+    client = make_client(queue, chat_model=scripted(["pedaço "] * 100_000))
+    app = client.app
     server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
     thread = threading.Thread(target=server.run)
     thread.start()
@@ -219,7 +220,10 @@ def test_browser_closing_the_page_records_usage(make_client, queue, answers):
             time.sleep(0.05)
         port = server.servers[0].sockets[0].getsockname()[1]
         with httpx.stream(
-            "POST", f"http://127.0.0.1:{port}/api/ask", json={"question": "oi"}
+            "POST",
+            f"http://127.0.0.1:{port}/api/ask",
+            json={"question": "oi"},
+            headers={"cookie": f"session={client.cookies['session']}"},
         ) as response:
             next(response.iter_text())
         deadline = time.monotonic() + 10
