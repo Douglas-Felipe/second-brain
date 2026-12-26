@@ -4,6 +4,7 @@ from typing import Literal, Self
 from zoneinfo import ZoneInfo
 
 from pydantic import (
+    DirectoryPath,
     Field,
     SecretStr,
     ValidationError,
@@ -34,6 +35,7 @@ class Settings(BaseSettings):
     app_role: Literal["api", "worker"] = "api"
     database_url: SecretStr
     queue_url: str | None = None
+    static_dir: DirectoryPath | None = None
     app_timezone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
     llm_model: str
     llm_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max"] = "low"
