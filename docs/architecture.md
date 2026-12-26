@@ -160,7 +160,7 @@ sequenceDiagram
         A->>M: pergunta, conversa e ferramentas
         M-->>A: pede uma busca
         A->>E: vetor da pergunta
-        A->>P: busca vetorial e textual
+        A->>P: busca por significado
         P-->>A: trechos com data
     end
     A->>M: trechos encontrados
@@ -172,18 +172,17 @@ sequenceDiagram
 
 As ferramentas do modelo apenas leem. Um texto malicioso em uma anotação não consegue alterar nem apagar o diário.
 
-### Busca híbrida
+### Busca
 
 ```mermaid
 flowchart LR
-    q["Pergunta"] --> v["Busca vetorial<br/>20 por significado"]
-    q --> t["Busca textual<br/>20 por palavra, sem acentos"]
-    v --> r["Junção por posição<br/>RRF"]
-    t --> r
-    r --> top["8 melhores trechos"]
+    q["Pergunta"] --> v["Busca vetorial<br/>por significado"]
+    v -->|encontrou| top["8 melhores trechos<br/>no máximo 2 por anotação"]
+    v -->|sem vetores| t["Busca textual<br/>por palavra, sem acentos"]
+    t --> top
 ```
 
-Se os embeddings falharem, a busca textual continua, e a interface avisa que o resultado é parcial.
+Se os embeddings falharem, a busca textual assume, e a interface avisa que o resultado é parcial. A híbrida, que junta as duas por posição (RRF), continua no código só para comparação nos evals. O motivo está na [decisão 0003](decisions/0003-vector-search.md).
 
 ## Dados
 

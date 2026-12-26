@@ -26,7 +26,7 @@ def test_recall_ignores_what_comes_after_k():
 
 
 @pytest.mark.parametrize(
-    ("hybrid", "vector", "text", "count"),
+    ("vector", "hybrid", "text", "count"),
     [
         (0.85, 0.85, 0.5, 0),
         (0.84, 0.5, 0.5, 1),
@@ -35,7 +35,9 @@ def test_recall_ignores_what_comes_after_k():
         (0.8, 0.5, 0.9, 2),
     ],
 )
-def test_hybrid_must_reach_the_goal_and_lose_by_one_question_at_most(hybrid, vector, text, count):
+def test_main_search_must_reach_the_goal_and_lose_by_one_question_at_most(
+    vector, hybrid, text, count
+):
     assert len(failures({"hybrid": hybrid, "vector": vector, "text": text}, questions=24)) == count
 
 

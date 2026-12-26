@@ -1,6 +1,6 @@
 # 0002. Qwen3-Embedding-8B para os vetores
 
-Status: **aceito**.
+Status: **aceito**. A escolha da busca híbrida, no fim deste texto, foi substituída pela [decisão 0003](0003-vector-search.md).
 
 ## Decisão
 

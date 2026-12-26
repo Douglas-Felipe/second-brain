@@ -44,6 +44,7 @@ K = 8
 GOAL = 0.85
 PARALLEL_CALLS = 4
 MODES: dict[Mode, str] = {"hybrid": "híbrida", "vector": "vetorial", "text": "textual"}
+MAIN: Mode = "vector"
 
 type Question = dict[str, Any]
 type Recalls = dict[str, float]
@@ -112,14 +113,13 @@ def recall_at_k(retrieved_entry_ids: list[int], relevant: set[int], k: int = K) 
 
 
 def failures(overall: Recalls, questions: int) -> list[str]:
-    """A híbrida pode ficar atrás por uma pergunta: com tão poucas, isso é acaso."""
-    hybrid = overall["hybrid"]
-    best_alone = max(overall["vector"], overall["text"])
+    """A busca principal pode ficar atrás por uma pergunta: com tão poucas, isso é acaso."""
+    main_search, best = overall[MAIN], max(overall.values())
     problems = []
-    if hybrid < GOAL:
-        problems.append(f"a híbrida ficou em {hybrid:.1%}, abaixo da meta de {GOAL:.0%}")
-    if best_alone - hybrid > 1 / questions:
-        problems.append(f"a híbrida ({hybrid:.1%}) perdeu para uma das buscas ({best_alone:.1%})")
+    if main_search < GOAL:
+        problems.append(f"a {MODES[MAIN]} ficou em {main_search:.1%}, abaixo da meta de {GOAL:.0%}")
+    if best - main_search > 1 / questions:
+        problems.append(f"a {MODES[MAIN]} ({main_search:.1%}) perdeu para outra busca ({best:.1%})")
     return problems
 
 

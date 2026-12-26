@@ -3,7 +3,14 @@ from dataclasses import asdict
 
 from second_brain.application.ports import Embedder, EmbeddingError, UnitOfWorkFactory
 from second_brain.domain.entry import Period
-from second_brain.domain.search import Hit, Mode, SearchResult, fuse_rankings
+from second_brain.domain.search import (
+    MAX_PER_ENTRY,
+    Hit,
+    Mode,
+    SearchResult,
+    at_most_per_entry,
+    fuse_rankings,
+)
 from second_brain.shared.telemetry import annotate, step
 
 CANDIDATES = 20
@@ -19,7 +26,7 @@ def _ranked(name: str, find: Callable[[], list[int]]) -> list[int]:
 
 
 class DiarySearch:
-    """Busca híbrida: por significado e por palavra."""
+    """Busca por significado. A busca por palavras é a reserva quando faltam vetores."""
 
     def __init__(self, unit_of_work: UnitOfWorkFactory, embedder: Embedder) -> None:
         self._unit_of_work = unit_of_work
@@ -30,7 +37,7 @@ class DiarySearch:
         query: str,
         period: Period = EVERYTHING,
         limit: int = 8,
-        mode: Mode = "hybrid",
+        mode: Mode = "vector",
         min_similarity: float = MIN_SIMILARITY,
     ) -> SearchResult:
         model = self._embedder.model
@@ -45,18 +52,23 @@ class DiarySearch:
                 rankings.append(
                     _ranked(
                         "vector_search",
-                        lambda: chunks.closest(vector, model, min_similarity, period, CANDIDATES),
+                        lambda: chunks.closest(
+                            vector, model, min_similarity, period, CANDIDATES, MAX_PER_ENTRY
+                        ),
                     )
                 )
-            if mode != "vector":
+            if mode != "vector" or not any(rankings):
                 rankings.append(
-                    _ranked("text_search", lambda: chunks.matching(query, period, CANDIDATES))
+                    _ranked(
+                        "text_search",
+                        lambda: chunks.matching(query, period, CANDIDATES, MAX_PER_ENTRY),
+                    )
                 )
             scores = fuse_rankings(rankings)
-            found = chunks.passages(list(scores)[:limit])
+            found = chunks.passages(list(scores))
         hits = [Hit(**asdict(passage), score=scores[passage.chunk_id]) for passage in found]
         hits.sort(key=lambda hit: (-hit.score, -hit.chunk_id))
-        return SearchResult(hits, partial)
+        return SearchResult(at_most_per_entry(hits)[:limit], partial)
 
     def _embed(self, query: str) -> list[float] | None:
         try:

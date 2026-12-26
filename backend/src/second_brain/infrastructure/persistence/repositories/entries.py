@@ -24,7 +24,7 @@ def _to_entry(record: EntryRecord) -> Entry:
     return Entry(**{name: getattr(record, name) for name in ENTRY_FIELDS})
 
 
-def in_period[S: Select[Any]](query: S, period: Period) -> S:
+def in_period[S: Select[*tuple[Any, ...]]](query: S, period: Period) -> S:
     if period.start is not None:
         query = query.where(EntryRecord.entry_date >= period.start)
     if period.end is not None:

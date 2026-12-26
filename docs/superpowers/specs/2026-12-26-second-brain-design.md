@@ -34,7 +34,7 @@ Cada etapa é utilizável sozinha e terá seu próprio plano de implementação.
 
 | Etapa | Entrega |
 |---|---|
-| 1 | Diário por texto, busca híbrida, respostas com fontes, custos, eval pequeno, demonstração |
+| 1 | Diário por texto, busca por significado e por palavras, respostas com fontes, custos, eval pequeno, demonstração |
 | 2 | Temas, conexões, mapa visual, resumo por tema |
 | 3 | Áudio e imagem |
 | 4 | Assistente em segundo plano no computador, com ditado |
@@ -70,8 +70,9 @@ A tela tem duas ações separadas, **Guardar** e **Perguntar (proposta)**. Assim
 - Perguntas com tempo, como "o que estudei semana passada?", usam a data da entrada no fuso configurado.
 - Uma pergunta de continuação considera a conversa atual.
 
-**RF05. Busca híbrida**
-- Combina busca vetorial e textual em português.
+**RF05. Busca por significado, com reserva por palavras**
+- Usa a busca vetorial. A textual, em português, entra quando faltam vetores ([decisão 0003](../../decisions/0003-vector-search.md)).
+- Cada anotação ocupa no máximo 2 dos 8 resultados.
 - Encontra tanto uma paráfrase quanto um termo exato, como uma sigla ou nome de biblioteca.
 - A busca textual ignora acentos e maiúsculas.
 - Se a API de embeddings falhar, a busca textual continua e a interface avisa que o resultado é parcial.
@@ -346,7 +347,7 @@ Um segundo dataset, com perguntas sobre o diário real, pode existir em `evals/p
 | Medida | Meta |
 |---|---|
 | Entradas corretas entre os 8 resultados (recall@8) | pelo menos 85% |
-| Busca híbrida contra só vetorial e só textual | no máximo uma pergunta (1/24) abaixo da melhor das duas em recall@8 |
+| Busca principal (vetorial) contra a textual e a híbrida | no máximo uma pergunta (1/24) abaixo da melhor em recall@8 |
 | Afirmações sustentadas pelas fontes | pelo menos 90% |
 | Perguntas sem resposta corretamente recusadas | pelo menos 5 de 6 |
 

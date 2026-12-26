@@ -61,10 +61,16 @@ class ChunkRepository(Protocol):
     def remove(self, entry_id: int) -> None: ...
 
     def closest(
-        self, vector: list[float], model: str, min_similarity: float, period: Period, limit: int
+        self,
+        vector: list[float],
+        model: str,
+        min_similarity: float,
+        period: Period,
+        limit: int,
+        per_entry: int,
     ) -> list[int]: ...
 
-    def matching(self, query: str, period: Period, limit: int) -> list[int]: ...
+    def matching(self, query: str, period: Period, limit: int, per_entry: int) -> list[int]: ...
 
     def passages(self, chunk_ids: list[int]) -> list[Passage]: ...
 
