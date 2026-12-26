@@ -4,6 +4,13 @@ from second_brain.config import load_settings
 from second_brain.llm import providers
 
 
+@pytest.fixture(autouse=True)
+def database_url(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/x")
+    monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
+
+
 @pytest.fixture
 def vertex_settings(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "vertex_meta:muse-ember-1.1")

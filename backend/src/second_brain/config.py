@@ -1,5 +1,6 @@
 from functools import lru_cache
 from typing import Literal, Self
+from zoneinfo import ZoneInfo
 
 from pydantic import SecretStr, ValidationError, field_validator, model_validator
 from pydantic_core import PydanticCustomError
@@ -21,6 +22,8 @@ class ConfigError(Exception):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_ignore_empty=True, hide_input_in_errors=True)
 
+    database_url: SecretStr
+    app_timezone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
     llm_model: str
     llm_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max"] = "low"
     google_cloud_project: str | None = None

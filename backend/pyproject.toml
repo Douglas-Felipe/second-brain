@@ -7,6 +7,7 @@ dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.168.5",
     "google-auth>=2.63.7",
+    "httpx>=0.29.0",
     "langchain>=1.7.1",
     "langchain-anthropic>=1.9.3",
     "langchain-google-genai>=4.6.1",
@@ -16,6 +17,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "requests>=2.34.2",
     "sqlalchemy>=2",
+    "tzdata>=2026.6",
     "uvicorn>=0.58.0",
 ]
 
@@ -50,6 +52,7 @@ dev = [
     "httpx>=0.29.0",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.8",
     "types-requests>=2.33.0.20261030",
 ]

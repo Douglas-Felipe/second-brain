@@ -1,0 +1,117 @@
+import os
+from datetime import date
+
+import psycopg
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+ADMIN_URL = os.getenv("TEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/postgres")
+
+
+@pytest.fixture(scope="session")
+def database_url():
+    """Um banco por processo, para que partes dos testes rodem ao mesmo tempo."""
+    name = f"test_{os.getpid()}"
+    with psycopg.connect(ADMIN_URL, autocommit=True, connect_timeout=5) as admin:
+        admin.execute(f'CREATE DATABASE "{name}"')
+        url = f"{ADMIN_URL.rsplit('/', 1)[0]}/{name}"
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("DATABASE_URL", url)
+            command.upgrade(Config("alembic.ini"), "head")
+        yield url
+        admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+
+
+@pytest.fixture(scope="session")
+def engine(database_url):
+    from second_brain.db import create_db_engine
+
+    engine = create_db_engine(database_url)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def session_factory(engine):
+    from second_brain.db import create_session_factory
+
+    yield create_session_factory(engine)
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "TRUNCATE entries, chunks, conversations, messages, llm_usage,"
+                " login_attempts, demo_questions RESTART IDENTITY CASCADE"
+            )
+        )
+
+
+@pytest.fixture
+def session(session_factory):
+    with session_factory() as session:
+        yield session
+
+
+@pytest.fixture
+def settings(monkeypatch, database_url):
+    from second_brain.config import load_settings
+
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    monkeypatch.setenv("LLM_MODEL", "openai:fake")
+    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
+    return load_settings()
+
+
+class RecordingQueue:
+    def __init__(self):
+        self.sent = []
+
+    def send(self, entry_id):
+        self.sent.append(entry_id)
+
+
+class BrokenQueue:
+    def send(self, entry_id):
+        raise ConnectionError("fila fora do ar")
+
+
+@pytest.fixture
+def queue():
+    return RecordingQueue()
+
+
+@pytest.fixture
+def make_client(settings, session_factory):
+    from second_brain.api import create_app
+
+    clients = []
+
+    def make(queue, **overrides):
+        app = create_app(settings, session_factory=session_factory, queue=queue, **overrides)
+        client = TestClient(app).__enter__()
+        clients.append(client)
+        return client
+
+    yield make
+    for client in clients:
+        client.__exit__(None, None, None)
+
+
+@pytest.fixture
+def client(make_client, queue):
+    return make_client(queue)
+
+
+@pytest.fixture
+def add_entry(session_factory):
+    from second_brain.entries import create_entry
+
+    def add(text="Estudei pgvector", entry_date=date(2026, 3, 12)):
+        with session_factory() as session:
+            return create_entry(session, text, entry_date)
+
+    return add
