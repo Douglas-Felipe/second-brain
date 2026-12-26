@@ -294,7 +294,7 @@ def _create_app(
     app.state.next_sweep = 0.0
     # O worker não tem modelo de resposta nem rotas do diário.
     if chat_model is None:
-        app.include_router(create_worker_router(deps, queue))
+        app.include_router(create_worker_router(deps, queue, settings.backup_destination))
     else:
         app.state.agent = build_agent_deps(settings, deps, chat_model)
         app.include_router(public_router)

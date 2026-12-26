@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     app_role: Literal["api", "worker"] = "api"
     database_url: SecretStr
     queue_url: str | None = None
+    backup_destination: str | None = None
     static_dir: DirectoryPath | None = None
     app_timezone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
     llm_model: str
