@@ -109,6 +109,8 @@ def test_judge_sees_only_the_cited_entries(run):
     run(scripted(search_call("bateria"), "Custou 180 reais [#1].", REFUSAL), judge, "--yes")
     prompt = str(judge.received[0])
     assert "Paguei 180 reais" in prompt
+    # Sem a data, o avaliador reprova toda resposta que diz quando algo aconteceu.
+    assert "2026-01-05" in prompt
     assert "Corri no parque" not in prompt
 
 
@@ -154,6 +156,30 @@ def test_spending_limit_stops_the_run(run):
     assert code == 1
     assert len(model.received) == 1
     assert len(saved["answers"]) == 1
+
+
+def test_saved_answers_can_be_graded_again_without_asking_the_model(run, tmp_path):
+    first_model = scripted(search_call("bateria"), "Custou 180 reais [#1].", REFUSAL)
+    _, before = run(
+        first_model, FakeJudge(Verdict(claims=[], covered_points=[], refused=False)), "--yes"
+    )
+    [path] = (tmp_path / "diario" / "results").glob("*.json")
+    path = path.rename(tmp_path / "anterior.json")
+    model = scripted(REFUSAL)
+    code, after = run(model, FakeJudge(GOOD, REFUSED), "--yes", "--regrade", str(path))
+    assert code == 0
+    assert model.received == []
+    assert after["regraded_from"] == "anterior.json"
+    for old, new in zip(before["answers"], after["answers"], strict=True):
+        for name in ("answer", "sources", "cost_usd", "first_text_ms", "total_ms"):
+            assert old[name] == new[name]
+
+
+def test_only_answers_of_the_same_model_are_graded_again(run, tmp_path):
+    path = tmp_path / "outro.json"
+    path.write_text(json.dumps({"model": "outro:modelo", "answers": []}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="outro:modelo"):
+        run(scripted(REFUSAL), FakeJudge(REFUSED), "--yes", "--regrade", str(path))
 
 
 def graded(claims, covered, expected, refused, category="fact"):

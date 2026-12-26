@@ -59,9 +59,12 @@ ATTEMPTS = 3
 LIMIT_REACHED = "limite de gasto atingido"
 # O Vertex recusa chamadas perto de 30 por minuto.
 RETRY_SECONDS = 20
-# Suposição por pergunta, somando as chamadas ao modelo. O gasto real sai no resultado.
-ANSWER_USAGE = Usage(9000, 1500)
-JUDGE_USAGE = Usage(5000, 2000)
+# Por pergunta, somando as chamadas ao modelo. Arredondado da medição de 26/12/2026.
+ANSWER_USAGE = Usage(6000, 600)
+JUDGE_USAGE = Usage(1500, 400)
+
+
+type Entry = dict[str, Any]
 
 
 class Claim(BaseModel):
@@ -134,10 +137,13 @@ class Judge:
     name: str
     meter: Meter
 
-    def grade(self, question: Question, answer: Answer, entries: dict[int, str]) -> Verdict:
+    def grade(self, question: Question, answer: Answer, entries: dict[int, Entry]) -> Verdict:
         self.meter.ensure_budget()
         points = [f"{n}. {point}" for n, point in enumerate(question["expected_points"], 1)]
-        notes = [f"<anotacao id={i}>\n{entries[i]}\n</anotacao>" for i in answer.sources]
+        notes = [
+            f"<anotacao id={i} data={entries[i]['entry_date']}>\n{entries[i]['text']}\n</anotacao>"
+            for i in answer.sources
+        ]
         prompt = "\n\n".join(
             [
                 f"Data da pergunta: {question['reference_date']}",
@@ -231,12 +237,13 @@ def evaluate(
     search: DiarySearch,
     chat: MeteredChat,
     judge: Judge,
-    texts: dict[int, str],
+    entries: dict[int, Entry],
+    saved: Answer | None = None,
 ) -> Graded:
     today = date.fromisoformat(question["reference_date"])
     assistant = Assistant(unit_of_work, search, chat, TIMEZONE, lambda: today)
     try:
-        answer = _retry(lambda: ask(assistant, question["question"], judge.meter))
+        answer = saved or _retry(lambda: ask(assistant, question["question"], judge.meter))
     except Exception as problem:
         return Graded(question, error=_reason(problem))
     graded = Graded(
@@ -248,7 +255,7 @@ def evaluate(
         total_ms=answer.total_ms,
     )
     try:
-        return replace(graded, verdict=_retry(lambda: judge.grade(question, answer, texts)))
+        return replace(graded, verdict=_retry(lambda: judge.grade(question, answer, entries)))
     except Exception as problem:
         return replace(graded, error=_reason(problem))
 
@@ -256,6 +263,23 @@ def evaluate(
 def _reason(problem: Exception) -> str:
     # Só o tipo: a mensagem do provedor pode repetir o texto do diário.
     return LIMIT_REACHED if isinstance(problem, BudgetExceeded) else type(problem).__name__
+
+
+def _saved_answers(path: Path, model: str) -> dict[str, Answer]:
+    result = json.loads(path.read_text(encoding="utf-8"))
+    if result["model"] != model:
+        sys.exit(f"Essas respostas são de {result['model']}.")
+    return {
+        item["id"]: Answer(
+            item["answer"],
+            item["sources"],
+            Decimal(str(item["cost_usd"])),
+            item["first_text_ms"],
+            item["total_ms"],
+        )
+        for item in result["answers"]
+        if item["sources"] is not None
+    }
 
 
 def _ratio(part: int, total: int) -> float | None:
@@ -304,14 +328,14 @@ def failures(summary: dict[str, Any]) -> list[str]:
     return problems
 
 
-def _estimate(prices: PriceTable, model: str, judge: str, questions: int) -> Decimal:
+def _estimate(prices: PriceTable, model: str, judge: str, to_ask: int, to_grade: int) -> Decimal:
     answer = ANSWER_USAGE.cost(prices.known_or_worst(model))
-    return questions * (answer + JUDGE_USAGE.cost(prices.known_or_worst(judge)))
+    return to_ask * answer + to_grade * JUDGE_USAGE.cost(prices.known_or_worst(judge))
 
 
-def _confirmed(options: argparse.Namespace, questions: int) -> bool:
+def _confirmed(options: argparse.Namespace, questions: int, to_ask: int) -> bool:
     prices = load_prices()
-    estimate = _estimate(prices, options.model, options.judge, questions)
+    estimate = _estimate(prices, options.model, options.judge, to_ask, questions)
     print(f"{questions} perguntas para {options.model}, avaliadas por {options.judge}.")
     print(f"Os dois provedores recebem trechos de {options.dataset};")
     print(f"{options.embedding_model} recebe as buscas feitas pelo modelo.")
@@ -373,11 +397,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--embedding-model", default=DEFAULT_MODEL)
     parser.add_argument("--dataset", type=Path, default=DATASET, help="ex.: evals/private/vault")
     parser.add_argument("--max-usd", type=Decimal, default=Decimal(2), help="limite de gasto")
+    parser.add_argument("--regrade", type=Path, help="só avalia de novo as respostas salvas")
     parser.add_argument("--yes", action="store_true", help="não pede confirmação")
     options = parser.parse_args(argv)
     dataset = options.dataset.resolve()
     private = dataset != DATASET.resolve()
     _check(options, private)
+    saved = _saved_answers(options.regrade, options.model) if options.regrade else {}
     entries = read_dataset("entries.json", dataset)
     questions = read_dataset("questions.json", dataset)
     try:
@@ -390,12 +416,12 @@ def main(argv: list[str] | None = None) -> int:
         SavedEmbedder.load(vectors_path(dataset, options.embedding_model)),
         provider_embedder(options.embedding_model),
     )
-    if not _confirmed(options, len(questions)):
+    if not _confirmed(options, len(questions), len(questions) - len(saved)):
         print("Nada foi chamado.")
         return 1
 
     now = datetime.now(UTC)
-    texts = {entry["id"]: entry["text"] for entry in entries}
+    entries_by_id = {entry["id"]: entry for entry in entries}
     # As respostas repetem o diário: as de um dataset privado ficam junto dele, fora do Git.
     results = dataset / "results" if private else ROOT / "results"
     results.mkdir(exist_ok=True)
@@ -408,6 +434,8 @@ def main(argv: list[str] | None = None) -> int:
         "judge": options.judge,
         "embedding_model": options.embedding_model,
     }
+    if options.regrade:
+        header["regraded_from"] = options.regrade.name
     graded: list[Graded] = []
     stopped = False
     # Os registros de cada chamada vão para a saída de erro, longe do resultado.
@@ -418,7 +446,17 @@ def main(argv: list[str] | None = None) -> int:
         search = DiarySearch(unit_of_work, MeteredEmbedder(embedder, meter))
         chat = MeteredChat(model, options.model, meter)
         for question in questions:
-            graded.append(evaluate(question, unit_of_work, search, chat, judge, texts))
+            graded.append(
+                evaluate(
+                    question,
+                    unit_of_work,
+                    search,
+                    chat,
+                    judge,
+                    entries_by_id,
+                    saved.get(question["id"]),
+                )
+            )
             stopped = graded[-1].error == LIMIT_REACHED
             # Salva a cada pergunta, para uma interrupção não perder o que já foi pago.
             summary = summarize(graded)
