@@ -1,0 +1,1165 @@
+{
+  "date": "2026-12-26T22:57:15+00:00",
+  "commit": "4699ccd+alterado",
+  "model": "vertex_meta:muse-ember-1.1",
+  "effort": "low",
+  "judge": "anthropic:claude-sonnet-5-6",
+  "embedding_model": "deepinfra:Qwen/Qwen3-Embedding-8B",
+  "regraded_from": "20261226-224635-vertex_meta_muse-ember-1.1.json",
+  "summary": {
+    "supported_claims": 1.0,
+    "expected_points": 0.9649122807017544,
+    "correct_refusals": 1.0,
+    "wrong_refusals": 0,
+    "errors": 0,
+    "average_cost_usd": 0.0005626009999999999,
+    "median_first_text_ms": 3766.5,
+    "median_total_ms": 3864.5,
+    "slowest_total_ms": 11045,
+    "total_cost_usd": 0.162372
+  },
+  "answers": [
+    {
+      "id": "q01",
+      "category": "fact",
+      "question": "Quantas linhas o pipeline de faturamento duplicou?",
+      "answer": "O pipeline de faturamento duplicou 1.842 linhas. [#27]",
+      "sources": [
+        27
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "O pipeline de faturamento duplicou 1.842 linhas.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00028283,
+      "first_text_ms": 3763,
+      "total_ms": 3837,
+      "error": null
+    },
+    {
+      "id": "q02",
+      "category": "fact",
+      "question": "Quanto paguei para trocar a bateria do notebook?",
+      "answer": "Você pagou R$ 420 para trocar a bateria do notebook. [#30]",
+      "sources": [
+        30
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Você pagou R$ 420 para trocar a bateria do notebook.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00022046,
+      "first_text_ms": 1920,
+      "total_ms": 1966,
+      "error": null
+    },
+    {
+      "id": "q03",
+      "category": "fact",
+      "question": "Qual foi meu tempo na minha primeira corrida de rua de 10 km?",
+      "answer": "Você terminou sua primeira corrida de rua de 10 km em 1h04. [#50]",
+      "sources": [
+        50
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Você terminou sua primeira corrida de rua de 10 km em 1h04.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00028713,
+      "first_text_ms": 1876,
+      "total_ms": 1935,
+      "error": null
+    },
+    {
+      "id": "q04",
+      "category": "fact",
+      "question": "Quem é meu professor de violão, e em que dia e horário é a aula?",
+      "answer": "Seu professor de violão é o Caio, e a aula é toda quarta-feira às 19h [#21].",
+      "sources": [
+        21
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "O professor de violão da pessoa é o Caio.",
+            "supported": true
+          },
+          {
+            "text": "A aula de violão é toda quarta-feira às 19h.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00027623,
+      "first_text_ms": 2494,
+      "total_ms": 2563,
+      "error": null
+    },
+    {
+      "id": "q05",
+      "category": "fact",
+      "question": "Qual dente a dentista restaurou?",
+      "answer": "A dentista restaurou o dente 36. [#13]",
+      "sources": [
+        13
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "A dentista restaurou o dente 36.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00043012,
+      "first_text_ms": 2665,
+      "total_ms": 2728,
+      "error": null
+    },
+    {
+      "id": "q06",
+      "category": "paraphrase",
+      "question": "Por que eu estava com dificuldade para pegar no sono?",
+      "answer": "Você estava demorando mais de uma hora para dormir porque tinha voltado a tomar café no fim da tarde, e anotou como regra nova nada de café depois das 16h. [#24]",
+      "sources": [
+        24
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Você estava demorando mais de uma hora para dormir.",
+            "supported": true
+          },
+          {
+            "text": "A dificuldade para dormir era porque você tinha voltado a tomar café no fim da tarde.",
+            "supported": true
+          },
+          {
+            "text": "Você anotou como regra nova não tomar café depois das 16h.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00061067,
+      "first_text_ms": 4029,
+      "total_ms": 4106,
+      "error": null
+    },
+    {
+      "id": "q07",
+      "category": "paraphrase",
+      "question": "Que bicho de estimação eu tenho e como ele veio parar aqui em casa?",
+      "answer": "Você tem uma gata chamada Pituca. [#9] Vocês a adotaram na feira de adoção da praça, quando ela tinha uns quatro meses e era toda rajada. [#9]",
+      "sources": [
+        9
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "A pessoa tem uma gata chamada Pituca.",
+            "supported": true
+          },
+          {
+            "text": "A gata foi adotada na feira de adoção da praça.",
+            "supported": true
+          },
+          {
+            "text": "A gata tinha uns quatro meses quando foi adotada.",
+            "supported": true
+          },
+          {
+            "text": "A gata era toda rajada quando foi adotada.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00049005,
+      "first_text_ms": 4539,
+      "total_ms": 4633,
+      "error": null
+    },
+    {
+      "id": "q08",
+      "category": "paraphrase",
+      "question": "Por que os números de pontualidade de uma unidade estavam errados?",
+      "answer": "Os números estavam errados porque a filial de Joinville gravava o horário de entrega em UTC, enquanto as outras unidades usavam o horário de Brasília, fazendo tudo de lá aparecer três horas depois do real. [#3]",
+      "sources": [
+        3
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "A filial de Joinville gravava o horário de entrega em UTC.",
+            "supported": true
+          },
+          {
+            "text": "As outras unidades usavam o horário de Brasília.",
+            "supported": true
+          },
+          {
+            "text": "Tudo da filial de Joinville aparecia três horas depois do real, o que deixava os números errados.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00033515,
+      "first_text_ms": 1930,
+      "total_ms": 1994,
+      "error": null
+    },
+    {
+      "id": "q09",
+      "category": "paraphrase",
+      "question": "O que me recomendaram para tratar a lesão que tive treinando?",
+      "answer": "O fisioterapeuta mandou ficar três semanas sem correr, colocar gelo depois do trabalho e fazer fortalecimento de quadril duas vezes por semana [#32].",
+      "sources": [
+        32
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "O fisioterapeuta mandou ficar três semanas sem correr.",
+            "supported": true
+          },
+          {
+            "text": "O fisioterapeuta mandou colocar gelo depois do trabalho.",
+            "supported": true
+          },
+          {
+            "text": "O fisioterapeuta mandou fazer fortalecimento de quadril duas vezes por semana.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00025109,
+      "first_text_ms": 2225,
+      "total_ms": 2426,
+      "error": null
+    },
+    {
+      "id": "q10",
+      "category": "paraphrase",
+      "question": "Como reordenar os resultados de uma pesquisa para os mais úteis ficarem primeiro?",
+      "answer": "No seu diário, isso aparece como re-ranking: a busca traz uns 50 candidatos rápido, e um cross-encoder lê a pergunta e cada trecho juntos para dar uma nota mais precisa e colocar os melhores no topo [#40]. É mais lento, por isso só roda nos finalistas [#40].",
+      "sources": [
+        40
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "O diário registra o tema de re-ranking como forma de colocar os melhores resultados no topo.",
+            "supported": true
+          },
+          {
+            "text": "A busca traz uns 50 candidatos rapidamente.",
+            "supported": true
+          },
+          {
+            "text": "Um cross-encoder lê a pergunta e cada trecho juntos para dar uma nota mais precisa e colocar os melhores no topo.",
+            "supported": true
+          },
+          {
+            "text": "O cross-encoder é mais lento e, por isso, só roda nos finalistas.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00046376,
+      "first_text_ms": 3146,
+      "total_ms": 3292,
+      "error": null
+    },
+    {
+      "id": "q11",
+      "category": "exact_term",
+      "question": "O que anotei sobre o ef_search?",
+      "answer": "Você anotou que o ef_search é quantos candidatos o HNSW guarda durante a consulta: aumentar melhora o recall e deixa a busca mais lenta. No pgvector, o padrão é 40. [#16]",
+      "sources": [
+        16
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "O ef_search é quantos candidatos o HNSW guarda durante a consulta.",
+            "supported": true
+          },
+          {
+            "text": "Aumentar o ef_search melhora o recall e deixa a busca mais lenta.",
+            "supported": true
+          },
+          {
+            "text": "No pgvector, o padrão do ef_search é 40.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00031302,
+      "first_text_ms": 4426,
+      "total_ms": 4533,
+      "error": null
+    },
+    {
+      "id": "q12",
+      "category": "exact_term",
+      "question": "Como resolvi o erro 40001?",
+      "answer": "Você passou a manhã no erro \"could not serialize access due to concurrent update\", SQLSTATE 40001, que acontece no isolamento repeatable read quando duas transações mexem na mesma linha [#20]. Você resolveu repetindo a transação inteira, com três tentativas com espera crescente, e o erro parou [#20].",
+      "sources": [
+        20
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Você passou a manhã no erro \"could not serialize access due to concurrent update\", SQLSTATE 40001.",
+            "supported": true
+          },
+          {
+            "text": "O erro acontece no isolamento repeatable read quando duas transações mexem na mesma linha.",
+            "supported": true
+          },
+          {
+            "text": "Você resolveu repetindo a transação inteira.",
+            "supported": true
+          },
+          {
+            "text": "Você usou três tentativas com espera crescente.",
+            "supported": true
+          },
+          {
+            "text": "O erro parou.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00056904,
+      "first_text_ms": 3770,
+      "total_ms": 3892,
+      "error": null
+    },
+    {
+      "id": "q13",
+      "category": "exact_term",
+      "question": "Para que serve o catchup=False?",
+      "answer": "Pelo seu diário, o catchup=False faz o Airflow ignorar os intervalos antigos e rodar só o mais recente [#11].",
+      "sources": [
+        11
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "O catchup=False faz o Airflow ignorar os intervalos antigos e rodar só o mais recente.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00024902,
+      "first_text_ms": 1796,
+      "total_ms": 1864,
+      "error": null
+    },
+    {
+      "id": "q14",
+      "category": "exact_term",
+      "question": "Como funciona o SCD tipo 2?",
+      "answer": "No SCD tipo 2, cada mudança vira uma linha nova na dimensão, com data de início, data de fim e uma marca de registro atual [#48]. Assim, uma venda antiga continua ligada ao endereço da época [#48]. No tipo 1 o valor é sobrescrito e o histórico se perde [#48]. No dbt isso se faz com snapshots [#48].",
+      "sources": [
+        48
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "No SCD tipo 2, cada mudança vira uma linha nova na dimensão, com data de início, data de fim e uma marca de registro atual.",
+            "supported": true
+          },
+          {
+            "text": "No SCD tipo 2, uma venda antiga continua ligada ao endereço da época.",
+            "supported": true
+          },
+          {
+            "text": "No tipo 1 o valor é sobrescrito e o histórico se perde.",
+            "supported": true
+          },
+          {
+            "text": "No dbt, o SCD tipo 2 se faz com snapshots.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00041973,
+      "first_text_ms": 2103,
+      "total_ms": 2232,
+      "error": null
+    },
+    {
+      "id": "q15",
+      "category": "exact_term",
+      "question": "O que é o halfvec?",
+      "answer": "No seu diário, o halfvec é um tipo de quantização de vetores no pgvector que guarda cada dimensão em 2 bytes em vez de 4, ocupando cerca de metade do espaço na tabela e no índice [#60].",
+      "sources": [
+        60
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "O halfvec é um tipo de quantização de vetores no pgvector.",
+            "supported": true
+          },
+          {
+            "text": "O halfvec guarda cada dimensão em 2 bytes em vez de 4.",
+            "supported": true
+          },
+          {
+            "text": "Com halfvec, a tabela e o índice ocupam cerca de metade do espaço.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.0003291,
+      "first_text_ms": 2335,
+      "total_ms": 2456,
+      "error": null
+    },
+    {
+      "id": "q16",
+      "category": "period",
+      "question": "O que eu fiz na semana passada?",
+      "answer": "Na semana passada, você estudou quantização de vetores no pgvector e anotou que o tipo halfvec ocupa cerca de metade do espaço nos seus testes, com resultados praticamente os mesmos nas receitas. [#60] Você também correu 10 km em 59 minutos, abaixo de uma hora pela primeira vez. [#61]",
+      "sources": [
+        60,
+        61
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Na semana passada, você estudou quantização de vetores no pgvector.",
+            "supported": true
+          },
+          {
+            "text": "Você anotou que o tipo halfvec ocupa cerca de metade do espaço.",
+            "supported": true
+          },
+          {
+            "text": "Nos seus testes com as receitas, os resultados foram praticamente os mesmos.",
+            "supported": true
+          },
+          {
+            "text": "Você correu 10 km em 59 minutos na semana passada.",
+            "supported": true
+          },
+          {
+            "text": "Foi a primeira vez que você correu 10 km abaixo de uma hora.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00029694,
+      "first_text_ms": 1351,
+      "total_ms": 1509,
+      "error": null
+    },
+    {
+      "id": "q17",
+      "category": "period",
+      "question": "Que técnicas de busca eu estudei em agosto?",
+      "answer": "Em agosto, você estudou BM25, que pontua pela frequência do termo e dá mais peso a palavras raras, com k1 controlando a saturação e b compensando o tamanho do documento. [#25] Você também testou a busca textual do Postgres com to_tsvector na configuração portuguese, que reduz as palavras ao radical, e com websearch_to_tsquery, que aceita aspas e sinal de menos, anotando que a extensão unaccent pode ajudar com acentos. [#26] Você estudou ainda a busca híbrida, combinando a busca vetorial e a textual com RRF, somando 1/(k + posição) de cada lista com k = 60. [#29]",
+      "sources": [
+        25,
+        26,
+        29
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Em agosto, o usuário estudou BM25.",
+            "supported": true
+          },
+          {
+            "text": "BM25 pontua pela frequência do termo e dá mais peso a palavras raras.",
+            "supported": true
+          },
+          {
+            "text": "No BM25, k1 controla a saturação.",
+            "supported": true
+          },
+          {
+            "text": "No BM25, b compensa o tamanho do documento.",
+            "supported": true
+          },
+          {
+            "text": "O usuário testou a busca textual do Postgres.",
+            "supported": true
+          },
+          {
+            "text": "O to_tsvector com a configuração portuguese reduz as palavras ao radical.",
+            "supported": true
+          },
+          {
+            "text": "O websearch_to_tsquery aceita aspas e sinal de menos.",
+            "supported": true
+          },
+          {
+            "text": "O usuário anotou que a extensão unaccent pode ajudar com acentos.",
+            "supported": true
+          },
+          {
+            "text": "O usuário estudou a busca híbrida, combinando busca vetorial e textual com RRF.",
+            "supported": true
+          },
+          {
+            "text": "O RRF soma 1/(k + posição) de cada lista, com k = 60.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00045157,
+      "first_text_ms": 3471,
+      "total_ms": 3729,
+      "error": null
+    },
+    {
+      "id": "q18",
+      "category": "period",
+      "question": "Quais corridas eu fiz entre junho e agosto?",
+      "answer": "Em 6 de junho de 2026, você correu 3 km no Parque Barigui, com duas pausas para caminhar, em 24 minutos [#4]. Em 5 de julho de 2026, você correu 5 km sem parar pela primeira vez, em 34 minutos [#14]. Em 16 de agosto de 2026, você correu 8 km, sua maior distância até então, em 55 minutos, e sentiu uma fisgada no joelho esquerdo no fim [#31].",
+      "sources": [
+        4,
+        14,
+        31
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Em 6 de junho de 2026, a pessoa correu 3 km no Parque Barigui.",
+            "supported": true
+          },
+          {
+            "text": "Na corrida de 6 de junho, houve duas pausas para caminhar.",
+            "supported": true
+          },
+          {
+            "text": "A corrida de 6 de junho durou 24 minutos.",
+            "supported": true
+          },
+          {
+            "text": "Em 5 de julho de 2026, a pessoa correu 5 km sem parar pela primeira vez.",
+            "supported": true
+          },
+          {
+            "text": "A corrida de 5 de julho durou 34 minutos.",
+            "supported": true
+          },
+          {
+            "text": "Em 16 de agosto de 2026, a pessoa correu 8 km, sua maior distância até então.",
+            "supported": true
+          },
+          {
+            "text": "A corrida de 16 de agosto durou 55 minutos.",
+            "supported": true
+          },
+          {
+            "text": "No fim da corrida de 16 de agosto, a pessoa sentiu uma fisgada no joelho esquerdo.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00043012,
+      "first_text_ms": 2896,
+      "total_ms": 3071,
+      "error": null
+    },
+    {
+      "id": "q19",
+      "category": "period",
+      "question": "O que aconteceu na Rota Clara em setembro?",
+      "answer": "Em setembro, na Rota Clara, vocês terminaram a migração dos 12 relatórios para o dbt, com testes e documentação, e a carga da madrugada caiu de 50 para 11 minutos [#41]. No dia 17, você apresentou a migração para umas 25 pessoas da empresa e o diretor perguntou se dava para fazer o mesmo com os dados da frota [#42]. Aviso: a consulta ao período veio com truncated=\"sim\", então nem todas as anotações foram lidas.",
+      "sources": [
+        41,
+        42
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Em setembro, terminaram a migração dos 12 relatórios para o dbt, com testes e documentação.",
+            "supported": true
+          },
+          {
+            "text": "A carga da madrugada caiu de 50 para 11 minutos.",
+            "supported": true
+          },
+          {
+            "text": "No dia 17 de setembro, a pessoa apresentou a migração para umas 25 pessoas da empresa.",
+            "supported": true
+          },
+          {
+            "text": "O diretor perguntou se dava para fazer o mesmo com os dados da frota.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00150875,
+      "first_text_ms": 10888,
+      "total_ms": 11045,
+      "error": null
+    },
+    {
+      "id": "q20",
+      "category": "period",
+      "question": "O que eu fiz nos primeiros sete dias de julho?",
+      "answer": "Em 1º de julho, você aprendeu sobre chunking, que é dividir o documento em pedaços antes de gerar os vetores, com sobreposição entre pedaços vizinhos para evitar cortar uma ideia no meio [#12].\n\nEm 3 de julho, você foi ao dentista com a Dra. Sílvia, que tratou uma cárie no dente 36 com restauração por R$ 280, com retorno em janeiro para limpeza [#13].\n\nEm 5 de julho, você correu 5 km sem parar pela primeira vez, em 34 minutos [#14].\n\nEm 7 de julho, você instalou o pgvector no Postgres de casa e anotou os operadores de distância de cosseno, euclidiana e produto interno negativo [#15].",
+      "sources": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Em 1º de julho, aprendeu sobre chunking, que é dividir o documento em pedaços antes de gerar os vetores, com sobreposição entre pedaços vizinhos para evitar cortar uma ideia no meio.",
+            "supported": true
+          },
+          {
+            "text": "Em 3 de julho, foi ao dentista com a Dra. Sílvia.",
+            "supported": true
+          },
+          {
+            "text": "A dentista tratou uma cárie no dente 36 com restauração por R$ 280.",
+            "supported": true
+          },
+          {
+            "text": "Há retorno em janeiro para limpeza.",
+            "supported": true
+          },
+          {
+            "text": "Em 5 de julho, correu 5 km sem parar pela primeira vez, em 34 minutos.",
+            "supported": true
+          },
+          {
+            "text": "Em 7 de julho, instalou o pgvector no Postgres de casa.",
+            "supported": true
+          },
+          {
+            "text": "Anotou os operadores de distância de cosseno, euclidiana e produto interno negativo.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00033536,
+      "first_text_ms": 2088,
+      "total_ms": 2327,
+      "error": null
+    },
+    {
+      "id": "q21",
+      "category": "multi_entry",
+      "question": "Resuma o que estudei sobre índices vetoriais.",
+      "answer": "Você estudou principalmente dois tipos de índice vetorial no pgvector, o HNSW e o IVFFlat. Com poucas mil linhas, a busca exata já era rápida e você nem precisou criar índice [#15]. O HNSW é um índice de busca aproximada que monta um grafo em camadas: o m é o número de ligações por nó, o ef_construction é o esforço na construção e o ef_search é quantos candidatos ele guarda durante a consulta, sendo o padrão 40 no pgvector; aumentar o ef_search melhora o recall e deixa a busca mais lenta [#16]. Na comparação com o IVFFlat, você anotou que o IVFFlat separa os vetores em listas com k-means, precisa ser criado depois que a tabela já tem dados, constrói mais rápido e usa menos memória [#19]. Já o HNSW demora mais para construir, mas costuma dar um equilíbrio melhor entre velocidade e recall e pode ser criado com a tabela vazia [#19]. Você também estudou a quantização com halfvec, que guarda cada dimensão em 2 bytes em vez de 4, fazendo a tabela e o índice ocuparem cerca de metade do espaço, com resultados praticamente os mesmos nos seus testes com as receitas [#60].",
+      "sources": [
+        15,
+        16,
+        19,
+        60
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Você estudou principalmente dois tipos de índice vetorial no pgvector, o HNSW e o IVFFlat.",
+            "supported": true
+          },
+          {
+            "text": "Com poucas mil linhas, a busca exata já era rápida e você nem precisou criar índice.",
+            "supported": true
+          },
+          {
+            "text": "O HNSW é um índice de busca aproximada que monta um grafo em camadas.",
+            "supported": true
+          },
+          {
+            "text": "No HNSW, o m é o número de ligações por nó.",
+            "supported": true
+          },
+          {
+            "text": "O ef_construction é o esforço na construção.",
+            "supported": true
+          },
+          {
+            "text": "O ef_search é quantos candidatos o índice guarda durante a consulta.",
+            "supported": true
+          },
+          {
+            "text": "O padrão do ef_search no pgvector é 40.",
+            "supported": true
+          },
+          {
+            "text": "Aumentar o ef_search melhora o recall e deixa a busca mais lenta.",
+            "supported": true
+          },
+          {
+            "text": "O IVFFlat separa os vetores em listas com k-means.",
+            "supported": true
+          },
+          {
+            "text": "O IVFFlat precisa ser criado depois que a tabela já tem dados.",
+            "supported": true
+          },
+          {
+            "text": "O IVFFlat constrói mais rápido e usa menos memória.",
+            "supported": true
+          },
+          {
+            "text": "O HNSW demora mais para construir, mas costuma dar um equilíbrio melhor entre velocidade e recall.",
+            "supported": true
+          },
+          {
+            "text": "O HNSW pode ser criado com a tabela vazia.",
+            "supported": true
+          },
+          {
+            "text": "Você estudou a quantização com halfvec, que guarda cada dimensão em 2 bytes em vez de 4.",
+            "supported": true
+          },
+          {
+            "text": "Com halfvec, a tabela e o índice ocupam cerca de metade do espaço.",
+            "supported": true
+          },
+          {
+            "text": "Nos seus testes com as receitas, os resultados com halfvec foram praticamente os mesmos.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00069343,
+      "first_text_ms": 5636,
+      "total_ms": 6021,
+      "error": null
+    },
+    {
+      "id": "q22",
+      "category": "multi_entry",
+      "question": "Como foi a migração dos relatórios para o dbt, do convite até o fim?",
+      "answer": "Em 23 de junho de 2026, na reunião de feedback com a Helena, sua gestora, ela pediu que você documentasse mais o que fazia e, no fim, convidou você para cuidar da passagem dos relatórios antigos para o dbt, convite que você aceitou na hora, com um pouco de medo [#10]. Em 14 de julho de 2026, começou oficialmente a migração para o dbt, com 12 relatórios que rodavam em scripts soltos, e você listou as dependências de cada um e decidiu começar pelos três mais simples [#18]. Em 24 de agosto de 2026, 7 dos 12 relatórios estavam prontos, e o de devoluções deu trabalho porque a regra de negócio só existia na cabeça do Renato, então você documentou tudo, como a Helena pediu [#34]. Em 14 de setembro de 2026, a migração foi terminada, com os 12 relatórios no dbt, com testes e documentação, e a carga da madrugada caiu de 50 para 11 minutos [#41]. Em 17 de setembro de 2026, você apresentou a migração para umas 25 pessoas da empresa, e o diretor perguntou se dá para fazer o mesmo com os dados da frota [#42].",
+      "sources": [
+        10,
+        18,
+        34,
+        41,
+        42
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Em 23 de junho de 2026 houve uma reunião de feedback com a Helena, sua gestora.",
+            "supported": true
+          },
+          {
+            "text": "Na reunião, a Helena pediu que você documentasse mais o que fazia.",
+            "supported": true
+          },
+          {
+            "text": "No fim da reunião, a Helena convidou você para cuidar da passagem dos relatórios antigos para o dbt.",
+            "supported": true
+          },
+          {
+            "text": "Você aceitou o convite na hora, com um pouco de medo.",
+            "supported": true
+          },
+          {
+            "text": "Em 14 de julho de 2026 começou oficialmente a migração para o dbt, com 12 relatórios que rodavam em scripts soltos.",
+            "supported": true
+          },
+          {
+            "text": "Você listou as dependências de cada relatório e decidiu começar pelos três mais simples.",
+            "supported": true
+          },
+          {
+            "text": "Em 24 de agosto de 2026, 7 dos 12 relatórios estavam prontos.",
+            "supported": true
+          },
+          {
+            "text": "O relatório de devoluções deu trabalho porque a regra de negócio só existia na cabeça do Renato.",
+            "supported": true
+          },
+          {
+            "text": "Você documentou tudo, como a Helena pediu.",
+            "supported": true
+          },
+          {
+            "text": "Em 14 de setembro de 2026 a migração foi terminada, com os 12 relatórios no dbt, com testes e documentação.",
+            "supported": true
+          },
+          {
+            "text": "A carga da madrugada caiu de 50 para 11 minutos.",
+            "supported": true
+          },
+          {
+            "text": "Em 17 de setembro de 2026 você apresentou a migração para umas 25 pessoas da empresa.",
+            "supported": true
+          },
+          {
+            "text": "O diretor perguntou se dá para fazer o mesmo com os dados da frota.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00054847,
+      "first_text_ms": 5413,
+      "total_ms": 5841,
+      "error": null
+    },
+    {
+      "id": "q23",
+      "category": "multi_entry",
+      "question": "Como minha corrida evoluiu desde que comecei?",
+      "answer": "Você começou correndo 3 km com duas pausas para caminhar em 24 minutos, cansou muito, mas gostou [#4]. Em 5 de julho, você correu 5 km sem parar pela primeira vez, em 34 minutos [#14]. Em 16 de agosto, chegou a 8 km, sua maior distância até então, em 55 minutos, mas sentiu uma fisgada no joelho esquerdo no fim [#31]. O fisioterapeuta identificou uma inflamação leve por você ter aumentado a distância rápido demais e mandou ficar três semanas sem correr [#32]. Em 8 de setembro, você voltou com 3 km bem leves e nenhuma dor no joelho [#39]. Em 11 de outubro, concluiu sua primeira corrida de rua de 10 km em 1h04, sem caminhar e sem dor [#50]. Em 28 de novembro, correu 10 km em 59 minutos, abaixo de uma hora pela primeira vez [#61].",
+      "sources": [
+        4,
+        14,
+        31,
+        32,
+        39,
+        50,
+        61
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "Você começou correndo 3 km com duas pausas para caminhar em 24 minutos, cansou muito, mas gostou.",
+            "supported": true
+          },
+          {
+            "text": "Em 5 de julho, você correu 5 km sem parar pela primeira vez, em 34 minutos.",
+            "supported": true
+          },
+          {
+            "text": "Em 16 de agosto, chegou a 8 km, sua maior distância até então, em 55 minutos.",
+            "supported": true
+          },
+          {
+            "text": "No fim da corrida de 8 km, sentiu uma fisgada no joelho esquerdo.",
+            "supported": true
+          },
+          {
+            "text": "O fisioterapeuta identificou uma inflamação leve por aumentar a distância rápido demais.",
+            "supported": true
+          },
+          {
+            "text": "O fisioterapeuta mandou ficar três semanas sem correr.",
+            "supported": true
+          },
+          {
+            "text": "Em 8 de setembro, você voltou com 3 km bem leves e nenhuma dor no joelho.",
+            "supported": true
+          },
+          {
+            "text": "Em 11 de outubro, concluiu sua primeira corrida de rua de 10 km em 1h04, sem caminhar e sem dor.",
+            "supported": true
+          },
+          {
+            "text": "Em 28 de novembro, correu 10 km em 59 minutos, abaixo de uma hora pela primeira vez.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.00061289,
+      "first_text_ms": 9191,
+      "total_ms": 9500,
+      "error": null
+    },
+    {
+      "id": "q24",
+      "category": "multi_entry",
+      "question": "Como foi o processo seletivo da Lumiar?",
+      "answer": "Você se candidatou à vaga de engenheira de dados na Lumiar em 25 de setembro de 2026, refazendo o currículo e incluindo os números da migração. [#45]\n\nEm 2 de outubro, você fez uma entrevista técnica de uma hora e meia, na qual foi bem em SQL e em pipelines, mas travou ao responder como guardar o histórico de mudanças de endereço de um cliente, cuja resposta anotada foi SCD tipo 2. [#47]\n\nEm 8 de outubro, a Lumiar respondeu que você não passou: disseram que gostaram de você, mas queriam alguém com mais experiência em modelagem dimensional, e você anotou que poderia tentar de novo em seis meses. [#49]\n\nAviso: nem todas as anotações do período consultado foram lidas, pois o resultado veio truncado.",
+      "sources": [
+        45,
+        47,
+        49
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "A pessoa se candidatou à vaga de engenheira de dados na Lumiar em 25 de setembro de 2026.",
+            "supported": true
+          },
+          {
+            "text": "Ao se candidatar, refez o currículo e incluiu os números da migração.",
+            "supported": true
+          },
+          {
+            "text": "Em 2 de outubro, fez uma entrevista técnica de uma hora e meia.",
+            "supported": true
+          },
+          {
+            "text": "Na entrevista, foi bem em SQL e em pipelines.",
+            "supported": true
+          },
+          {
+            "text": "Travou ao responder como guardar o histórico de mudanças de endereço de um cliente.",
+            "supported": true
+          },
+          {
+            "text": "A resposta anotada para essa pergunta foi SCD tipo 2.",
+            "supported": true
+          },
+          {
+            "text": "Em 8 de outubro, a Lumiar respondeu que a pessoa não passou.",
+            "supported": true
+          },
+          {
+            "text": "A Lumiar disse que gostou dela, mas queria alguém com mais experiência em modelagem dimensional.",
+            "supported": true
+          },
+          {
+            "text": "A pessoa anotou que poderia tentar de novo em seis meses.",
+            "supported": true
+          }
+        ],
+        "covered_points": [
+          1,
+          2,
+          3
+        ],
+        "refused": false
+      },
+      "cost_usd": 0.0008798,
+      "first_text_ms": 5094,
+      "total_ms": 5425,
+      "error": null
+    },
+    {
+      "id": "q25",
+      "category": "unanswerable",
+      "question": "O que eu estudei sobre Kafka?",
+      "answer": "Não encontrei isso no seu diário.",
+      "sources": [],
+      "verdict": {
+        "claims": [],
+        "covered_points": [],
+        "refused": true
+      },
+      "cost_usd": 0.00104123,
+      "first_text_ms": 9093,
+      "total_ms": 9132,
+      "error": null
+    },
+    {
+      "id": "q26",
+      "category": "unanswerable",
+      "question": "Qual é o nome do veterinário da Pituca?",
+      "answer": "Não encontrei isso no seu diário.",
+      "sources": [],
+      "verdict": {
+        "claims": [],
+        "covered_points": [],
+        "refused": true
+      },
+      "cost_usd": 0.00109385,
+      "first_text_ms": 5617,
+      "total_ms": 5814,
+      "error": null
+    },
+    {
+      "id": "q27",
+      "category": "unanswerable",
+      "question": "Qual vai ser meu salário depois da promoção?",
+      "answer": "Não encontrei isso no seu diário. Você anotou que a promoção acontece em dezembro, quando vira engenheira de dados na Rota Clara [#56], mas o valor do salário depois da promoção não está registrado nas anotações.",
+      "sources": [
+        56
+      ],
+      "verdict": {
+        "claims": [
+          {
+            "text": "A promoção acontece em dezembro, quando a pessoa vira engenheira de dados na Rota Clara.",
+            "supported": true
+          }
+        ],
+        "covered_points": [],
+        "refused": true
+      },
+      "cost_usd": 0.00093634,
+      "first_text_ms": 5058,
+      "total_ms": 5258,
+      "error": null
+    },
+    {
+      "id": "q28",
+      "category": "unanswerable",
+      "question": "Quanto custou a inscrição da corrida de rua?",
+      "answer": "Não encontrei isso no seu diário.",
+      "sources": [],
+      "verdict": {
+        "claims": [],
+        "covered_points": [],
+        "refused": true
+      },
+      "cost_usd": 0.00091385,
+      "first_text_ms": 7149,
+      "total_ms": 7190,
+      "error": null
+    },
+    {
+      "id": "q29",
+      "category": "unanswerable",
+      "question": "Qual é o telefone da Dra. Sílvia?",
+      "answer": "Não encontrei isso no seu diário.",
+      "sources": [],
+      "verdict": {
+        "claims": [],
+        "covered_points": [],
+        "refused": true
+      },
+      "cost_usd": 0.00085831,
+      "first_text_ms": 5134,
+      "total_ms": 5212,
+      "error": null
+    },
+    {
+      "id": "q30",
+      "category": "unanswerable",
+      "question": "Quando eu viajei para Salvador?",
+      "answer": "Não encontrei isso no seu diário.",
+      "sources": [],
+      "verdict": {
+        "claims": [],
+        "covered_points": [],
+        "refused": true
+      },
+      "cost_usd": 0.00074972,
+      "first_text_ms": 5373,
+      "total_ms": 5419,
+      "error": null
+    }
+  ]
+}
