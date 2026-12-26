@@ -1,18 +1,27 @@
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal, Self
 from zoneinfo import ZoneInfo
 
-from pydantic import SecretStr, ValidationError, field_validator, model_validator
+from pydantic import (
+    Field,
+    SecretStr,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic_core import PydanticCustomError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Variável que cada provedor de LLM exige.
-PROVIDER_VARIABLES = {
+# Variável que cada provedor exige.
+LLM_PROVIDERS = {
     "vertex_meta": "google_cloud_project",
     "anthropic": "anthropic_api_key",
     "openai": "openai_api_key",
     "google_genai": "google_api_key",
 }
+EMBEDDING_PROVIDERS = {"deepinfra": "deepinfra_api_key", "voyage": "voyage_api_key"}
 
 
 class ConfigError(Exception):
@@ -31,22 +40,30 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     openai_api_key: SecretStr | None = None
     google_api_key: SecretStr | None = None
+    embedding_model: str = "deepinfra:Qwen/Qwen3-Embedding-8B"
+    deepinfra_api_key: SecretStr | None = None
+    voyage_api_key: SecretStr | None = None
+    monthly_ai_limit_usd: Decimal = Field(gt=0)
 
-    @field_validator("llm_model")
+    @field_validator("llm_model", "embedding_model")
     @classmethod
-    def _known_provider(cls, value: str) -> str:
+    def _known_provider(cls, value: str, info: ValidationInfo) -> str:
+        known = LLM_PROVIDERS if info.field_name == "llm_model" else EMBEDDING_PROVIDERS
         provider, _, name = value.partition(":")
-        if provider not in PROVIDER_VARIABLES or not name:
-            raise PydanticCustomError("llm_model", "use o formato provedor:modelo")
+        if provider not in known or not name:
+            raise PydanticCustomError("model", "use o formato provedor:modelo")
         return value
 
     @model_validator(mode="after")
-    def _provider_is_configured(self) -> Self:
-        required = PROVIDER_VARIABLES[self.llm_model.partition(":")[0]]
-        if getattr(self, required) is None:
-            raise PydanticCustomError(
-                "missing_variable", "{variable} é obrigatória", {"variable": required.upper()}
-            )
+    def _providers_are_configured(self) -> Self:
+        for required in (
+            LLM_PROVIDERS[self.llm_model.partition(":")[0]],
+            EMBEDDING_PROVIDERS[self.embedding_model.partition(":")[0]],
+        ):
+            if getattr(self, required) is None:
+                raise PydanticCustomError(
+                    "missing_variable", "{variable} é obrigatória", {"variable": required.upper()}
+                )
         return self
 
 

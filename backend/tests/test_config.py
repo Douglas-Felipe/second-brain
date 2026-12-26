@@ -5,6 +5,9 @@ from second_brain.config import ConfigError, load_settings
 
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/x")
+    monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
     for name in (
         "GOOGLE_CLOUD_PROJECT",
         "GOOGLE_CREDENTIALS_JSON",
@@ -51,3 +54,22 @@ def test_secrets_are_hidden_in_repr(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "openai:any-model")
     monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
     assert "chave-de-teste" not in repr(load_settings())
+
+
+@pytest.mark.parametrize("limit", [None, "0", "-1", "dez"])
+def test_monthly_limit_is_required_and_positive(monkeypatch, limit):
+    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
+    monkeypatch.delenv("MONTHLY_AI_LIMIT_USD")
+    if limit:
+        monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", limit)
+    with pytest.raises(ConfigError, match="MONTHLY_AI_LIMIT_USD"):
+        load_settings()
+
+
+def test_embedding_provider_requires_its_key(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("EMBEDDING_MODEL", "voyage:voyage-4")
+    with pytest.raises(ConfigError, match="VOYAGE_API_KEY"):
+        load_settings()
