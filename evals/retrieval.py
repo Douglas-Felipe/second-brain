@@ -15,6 +15,7 @@ import json
 import os
 import sys
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
@@ -41,6 +42,7 @@ ADMIN_URL = os.getenv("EVAL_DATABASE_URL", "postgresql://postgres:postgres@local
 DEFAULT_MODEL = "deepinfra:Qwen/Qwen3-Embedding-8B"
 K = 8
 GOAL = 0.85
+PARALLEL_CALLS = 4
 MODES: dict[Mode, str] = {"hybrid": "híbrida", "vector": "vetorial", "text": "textual"}
 
 type Question = dict[str, Any]
@@ -64,7 +66,8 @@ class SavedEmbedder:
     @classmethod
     def create(cls, embedder: Embedder, documents: list[str], queries: list[str]) -> Self:
         document_vectors = embedder.embed_documents(documents).vectors
-        query_vectors = [embedder.embed_query(query).vectors[0] for query in queries]
+        with ThreadPoolExecutor(PARALLEL_CALLS) as pool:
+            query_vectors = [found.vectors[0] for found in pool.map(embedder.embed_query, queries)]
         return cls(
             embedder.model,
             dict(zip(documents, document_vectors, strict=True)),
@@ -128,8 +131,8 @@ def provider_embedder(spec: str) -> Embedder:
     return HttpEmbedder(spec, key)
 
 
-def _read(name: str) -> list[dict[str, Any]]:
-    content: list[dict[str, Any]] = json.loads((DATASET / name).read_text(encoding="utf-8"))
+def _read(name: str, dataset: Path = DATASET) -> list[dict[str, Any]]:
+    content: list[dict[str, Any]] = json.loads((dataset / name).read_text(encoding="utf-8"))
     return content
 
 
@@ -207,10 +210,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.retrieval")
     parser.add_argument("--embedding-model", default=DEFAULT_MODEL)
     parser.add_argument("--refresh-vectors", action="store_true", help="chama o provedor")
+    parser.add_argument("--dataset", type=Path, default=DATASET, help="ex.: evals/private/vault")
     options = parser.parse_args(argv)
-    entries, questions = _read("entries.json"), _read("questions.json")
+    dataset = options.dataset.resolve()
+    entries, questions = _read("entries.json", dataset), _read("questions.json", dataset)
     chunks = [chunk for entry in entries for chunk in split_text(entry["text"])]
-    path = VECTORS / f"{options.embedding_model.replace(':', '_').replace('/', '_')}.json.gz"
+    # Os vetores guardam o texto: os de um dataset privado ficam junto dele, fora do Git.
+    vectors = VECTORS if dataset == DATASET.resolve() else dataset / "vectors"
+    path = vectors / f"{options.embedding_model.replace(':', '_').replace('/', '_')}.json.gz"
     if options.refresh_vectors:
         embedder = provider_embedder(options.embedding_model)
         SavedEmbedder.create(embedder, chunks, [item["question"] for item in questions]).save(path)

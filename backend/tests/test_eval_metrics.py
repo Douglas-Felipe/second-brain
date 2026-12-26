@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from evals import retrieval
 from evals.retrieval import MissingVectors, SavedEmbedder, failures, recall_at_k
@@ -81,3 +83,18 @@ def test_every_text_and_question_has_a_saved_vector(path):
         saved.embed_documents(split_text(entry["text"]))
     for question in retrieval._read("questions.json"):
         saved.embed_query(question["question"])
+
+
+def test_private_dataset_keeps_its_vectors_next_to_it(run, tmp_path):
+    """Os vetores guardam o texto das anotações: os privados não podem ir para a pasta pública."""
+    dataset = tmp_path / "private"
+    dataset.mkdir()
+    entry = {"id": 1, "entry_date": "2026-01-05", "text": "Estudei goroutines"}
+    question = {"id": "q1", "question": "goroutines", "category": "fact"}
+    question |= {"relevant_entry_ids": [1]}
+    (dataset / "entries.json").write_text(json.dumps([entry]), encoding="utf-8")
+    (dataset / "questions.json").write_text(json.dumps([question]), encoding="utf-8")
+    options = ["--dataset", str(dataset), "--embedding-model", "fake:modelo"]
+    assert run([*options, "--refresh-vectors"]) == 0
+    assert (dataset / "vectors" / "fake_modelo.json.gz").exists()
+    assert not list(tmp_path.glob("*.json.gz"))
