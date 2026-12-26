@@ -56,7 +56,7 @@ def test_saved_vectors_survive_the_file_and_reject_unknown_text(tmp_path):
 @pytest.fixture
 def run(tmp_path, monkeypatch):
     monkeypatch.setattr(retrieval, "VECTORS", tmp_path)
-    monkeypatch.setattr(retrieval, "provider_embedder", FakeEmbedder)
+    monkeypatch.setattr(retrieval, "provider_embedder", lambda spec, **_: FakeEmbedder(spec))
     return retrieval.main
 
 

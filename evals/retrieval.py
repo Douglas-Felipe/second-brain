@@ -30,7 +30,7 @@ from second_brain.application.search import DiarySearch
 from second_brain.domain.chunking import split_text
 from second_brain.domain.entry import Period
 from second_brain.domain.search import Mode
-from second_brain.infrastructure.ai.embeddings import HttpEmbedder
+from second_brain.infrastructure.ai.embeddings import QUERY_TIMEOUT_SECONDS, HttpEmbedder
 from second_brain.infrastructure.persistence.engine import create_db_engine, create_session_factory
 from second_brain.infrastructure.persistence.unit_of_work import SqlUnitOfWorkFactory
 from second_brain.shared.config import EMBEDDING_PROVIDERS
@@ -123,12 +123,12 @@ def failures(overall: Recalls, questions: int) -> list[str]:
     return problems
 
 
-def provider_embedder(spec: str) -> Embedder:
+def provider_embedder(spec: str, query_timeout: float = QUERY_TIMEOUT_SECONDS) -> Embedder:
     name = EMBEDDING_PROVIDERS[spec.partition(":")[0]].upper()
     key = os.getenv(name)
     if not key:
         sys.exit(f"Preencha {name} no .env.")
-    return HttpEmbedder(spec, key)
+    return HttpEmbedder(spec, key, query_timeout=query_timeout)
 
 
 def vectors_path(dataset: Path, model: str) -> Path:
@@ -226,7 +226,8 @@ def main(argv: list[str] | None = None) -> int:
     chunks = [chunk for entry in entries for chunk in split_text(entry["text"])]
     path = vectors_path(dataset, options.embedding_model)
     if options.refresh_vectors:
-        embedder = provider_embedder(options.embedding_model)
+        # Aqui ninguém espera a resposta, e um vetor atrasado perderia a geração inteira.
+        embedder = provider_embedder(options.embedding_model, query_timeout=20)
         SavedEmbedder.create(embedder, chunks, [item["question"] for item in questions]).save(path)
     has_vectors = path.exists()
     if has_vectors:

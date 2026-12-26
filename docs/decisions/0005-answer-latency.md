@@ -77,8 +77,13 @@ A comparação não é limpa. Quase toda a piora veio da DeepInfra, e o teste ab
 
 É uma noite só, a partir de um computador no Brasil.
 
+Dois ajustes saíram daqui:
+
+- A conexão fica aberta por até 5 minutos sem uso, em vez de 5 segundos.
+- A busca espera no máximo 5 s pelo vetor, em vez de 20 s. Depois disso, a busca por palavras responde, com aviso de resultado parcial. Neste teste, seriam 3 de 60 buscas. A reserva encontra menos anotações, como mostra a [decisão 0003](0003-vector-search.md).
+
 ## A medir
 
-- Manter a conexão com a DeepInfra aberta entre as perguntas.
+- O ganho real de manter a conexão aberta: a DeepInfra também pode fechá-la do lado dela.
 - O mesmo modelo em outro provedor, e a DeepInfra em outros horários.
 - O tempo na AWS, onde a distância até os provedores é outra.

@@ -266,7 +266,7 @@ def test_unknown_model_has_unknown_cost_but_consumes_budget(meter):
 Mais: `test_budget_blocks_at_100_percent`, `test_month_boundary_uses_configured_timezone` (31/12 às 23h30 em São Paulo conta em dezembro), `test_failed_call_without_usage_is_estimated_from_input_chars` (4 caracteres por token, `outcome="error"`).
 
 - [ ] **Step 3: Rodar** `uv run pytest tests/test_embeddings.py tests/test_usage.py`. Esperado: FAIL.
-- [ ] **Step 4: Implementar.** Embeddings chamam HTTP por `httpx`, porque o LangChain não devolve os tokens usados. Tempo máximo de 20 s, lotes de até 32 textos. Um modelo sem preço usa em `budget_usd` o maior preço da tabela. `prices.toml` registra data e fonte de cada preço: Muse Ember 0,07 / 0,35 / 0,002 e Qwen3 8B 0,01. `MONTHLY_AI_LIMIT_USD` é obrigatória.
+- [ ] **Step 4: Implementar.** Embeddings chamam HTTP por `httpx`, porque o LangChain não devolve os tokens usados. Tempo máximo de 20 s por lote de documentos e 5 s por pergunta, lotes de até 32 textos. Um modelo sem preço usa em `budget_usd` o maior preço da tabela. `prices.toml` registra data e fonte de cada preço: Muse Ember 0,07 / 0,35 / 0,002 e Qwen3 8B 0,01. `MONTHLY_AI_LIMIT_USD` é obrigatória.
 - [ ] **Step 5: Rodar** de novo. Esperado: PASS.
 - [ ] **Step 6: Commit** `feat: add embeddings with cost tracking and budget`
 

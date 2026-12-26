@@ -9,7 +9,13 @@ from second_brain.domain.search import EMBEDDING_DIMENSIONS
 from second_brain.shared.config import EMBEDDING_PROVIDERS, Settings
 
 BATCH_SIZE = 32
-TIMEOUT_SECONDS = 20
+DOCUMENT_TIMEOUT_SECONDS = 20
+# Alguém está esperando: passado este tempo, a busca por palavras assume.
+# shortcut: o httpx conta cada fase à parte, então abrir a conexão pode somar; trocar por um
+# prazo total se isso aparecer nos rastros.
+QUERY_TIMEOUT_SECONDS = 5
+# O padrão do httpx é 5 s, e reabrir a conexão com a DeepInfra levou 0,36 s.
+KEEPALIVE_SECONDS = 300
 
 
 @dataclass(frozen=True)
@@ -53,36 +59,47 @@ class HttpEmbedder:
     """Chama o provedor direto porque o LangChain não devolve os tokens usados."""
 
     def __init__(
-        self, spec: str, api_key: str, transport: httpx.BaseTransport | None = None
+        self,
+        spec: str,
+        api_key: str,
+        transport: httpx.BaseTransport | None = None,
+        query_timeout: float = QUERY_TIMEOUT_SECONDS,
     ) -> None:
         self.model = spec
         provider, _, self._name = spec.partition(":")
         self._api = APIS[provider]
         self._client = httpx.Client(
             headers={"Authorization": f"Bearer {api_key}"},
-            timeout=TIMEOUT_SECONDS,
+            limits=httpx.Limits(keepalive_expiry=KEEPALIVE_SECONDS),
             transport=transport,
         )
+        self._query_timeout = query_timeout
 
     def embed_documents(self, texts: list[str]) -> EmbeddingResult:
-        return self._embed(texts, self._api.document_options)
+        return self._embed(texts, self._api.document_options, DOCUMENT_TIMEOUT_SECONDS)
 
     def embed_query(self, text: str) -> EmbeddingResult:
-        return self._embed([self._api.query_instruction + text], self._api.query_options)
+        return self._embed(
+            [self._api.query_instruction + text], self._api.query_options, self._query_timeout
+        )
 
-    def _embed(self, texts: list[str], options: Mapping[str, object]) -> EmbeddingResult:
+    def _embed(
+        self, texts: list[str], options: Mapping[str, object], timeout: float
+    ) -> EmbeddingResult:
         vectors: list[list[float]] = []
         tokens = 0
         for start in range(0, len(texts), BATCH_SIZE):
-            batch = self._request(texts[start : start + BATCH_SIZE], options)
+            batch = self._request(texts[start : start + BATCH_SIZE], options, timeout)
             vectors += batch.vectors
             tokens += batch.input_tokens
         return EmbeddingResult(vectors, tokens)
 
-    def _request(self, texts: list[str], options: Mapping[str, object]) -> EmbeddingResult:
+    def _request(
+        self, texts: list[str], options: Mapping[str, object], timeout: float
+    ) -> EmbeddingResult:
         body = {"model": self._name, "input": texts, **options}
         try:
-            response = self._client.post(self._api.url, json=body)
+            response = self._client.post(self._api.url, json=body, timeout=timeout)
             response.raise_for_status()
             payload = response.json()
             items = sorted(payload["data"], key=lambda item: item["index"])
