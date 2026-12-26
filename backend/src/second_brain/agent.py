@@ -1,4 +1,3 @@
-import logging
 import time
 from collections.abc import Callable, Generator
 from contextlib import closing
@@ -27,8 +26,7 @@ from second_brain.llm.usage import BudgetExceeded, Usage
 from second_brain.models import Conversation, Message
 from second_brain.processing import Deps
 from second_brain.search import search
-
-logger = logging.getLogger(__name__)
+from second_brain.telemetry import annotate, current_trace_id, log_event, traced
 
 MAX_TOOL_CALLS = 5
 MAX_MODEL_CALLS = 7
@@ -196,17 +194,19 @@ def _save_messages(
 
 def answer(question: str, conversation_id: UUID | None, deps: AgentDeps) -> Generator[Event]:
     history = _load_history(deps, conversation_id) if conversation_id else []
-    return _handle_errors(_answer(question, conversation_id, history, deps))
+    return traced("ask", _handle_errors(_answer(question, conversation_id, history, deps)))
 
 
 def _handle_errors(events: Generator[Event]) -> Generator[Event]:
     try:
         yield from events
     except BudgetExceeded:
+        annotate(outcome="budget_exceeded")
         message = "O limite mensal de gastos com IA foi atingido. Você ainda pode guardar."
         yield Event("error", {"code": "budget_exceeded", "message": message})
     except Exception as error:
-        logger.warning("answer_failed %s", type(error).__name__)
+        annotate(outcome="error")
+        log_event("request_failed", error, operation="ask")
         message = "Não consegui responder agora. Tente de novo em instantes."
         yield Event("error", {"code": "provider_error", "message": message})
 
@@ -230,7 +230,9 @@ def _answer(
         reply: AIMessageChunk | None = None
         text = ""
         first_text_ms = None
-        with closing(_call_model(deps, model, messages)) as chunks:
+        with closing(
+            traced("model_call", _call_model(deps, model, messages), model=deps.chat_model_name)
+        ) as chunks:
             for chunk in chunks:
                 reply = chunk if reply is None else reply + chunk
                 if delta := citations.feed(chunk.text):
@@ -271,6 +273,7 @@ def _answer(
             source_entry_ids=sources,
             first_token_ms=first_text_ms,
             total_ms=round((time.monotonic() - started) * 1000),
+            trace_id=current_trace_id(),
         ),
     )
     yield Event(

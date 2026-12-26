@@ -9,9 +9,18 @@ from alembic import command
 from alembic.config import Config
 from fakes import FakeEmbedder, scripted
 from fastapi.testclient import TestClient
+from opentelemetry import logs, trace
+from opentelemetry.sdk.logs import LoggerProvider
+from opentelemetry.sdk.logs.export import InMemoryLogRecordExporter, SimpleLogRecordProcessor
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from sqlalchemy import text
 
+from second_brain import telemetry
 from second_brain.auth import encode_password
+
+telemetry.strict = True
 
 PASSWORD = "senha-de-teste-123"
 PASSWORD_HASH = encode_password(PASSWORD)
@@ -30,6 +39,45 @@ def database_url():
             command.upgrade(Config("alembic.ini"), "head")
         yield url
         admin.execute(f'DROP DATABASE "{name}" WITH (FORCE)')
+
+
+class Exported:
+    def __init__(self):
+        self._spans = InMemorySpanExporter()
+        self._logs = InMemoryLogRecordExporter()
+        tracer_provider = TracerProvider()
+        tracer_provider.add_span_processor(SimpleSpanProcessor(self._spans))
+        trace.set_tracer_provider(tracer_provider)
+        logger_provider = LoggerProvider()
+        logger_provider.add_log_record_processor(SimpleLogRecordProcessor(self._logs))
+        logs.set_logger_provider(logger_provider)
+
+    def clear(self):
+        self._spans.clear()
+        self._logs.clear()
+
+    @property
+    def spans(self):
+        return self._spans.get_finished_spans()
+
+    @property
+    def logs(self):
+        return self._logs.get_finished_logs()
+
+    def as_json(self):
+        return "".join(item.to_json() for item in (*self.spans, *self.logs))
+
+
+@pytest.fixture(scope="session")
+def _exporters():
+    return Exported()
+
+
+@pytest.fixture
+def exported(_exporters):
+    """Rastros e logs que sairiam para o Grafana durante o teste."""
+    _exporters.clear()
+    return _exporters
 
 
 @pytest.fixture(scope="session")

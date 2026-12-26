@@ -7,12 +7,15 @@ from importlib.resources import files
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from second_brain.db import SessionFactory
 from second_brain.models import LlmUsage
+from second_brain.telemetry import annotate, current_trace_id, log_event
 
 MILLION = Decimal(1_000_000)
 CHARS_PER_TOKEN = 4
+ALERT_PERCENTAGES = (80, 100)
 
 
 class BudgetExceeded(Exception):
@@ -84,18 +87,21 @@ class Meter:
         )
 
     def month_status(self) -> BudgetStatus:
+        with self._session_factory() as session:
+            return self._status(session)
+
+    def _status(self, session: Session) -> BudgetStatus:
         month_start = (
             self._now()
             .astimezone(self._tz)
             .replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         )
-        with self._session_factory() as session:
-            spent, unknown = session.execute(
-                select(
-                    func.coalesce(func.sum(LlmUsage.budget_usd), 0),
-                    func.count().filter(LlmUsage.cost_usd.is_(None)),
-                ).where(LlmUsage.created_at >= month_start)
-            ).one()
+        spent, unknown = session.execute(
+            select(
+                func.coalesce(func.sum(LlmUsage.budget_usd), 0),
+                func.count().filter(LlmUsage.cost_usd.is_(None)),
+            ).where(LlmUsage.created_at >= month_start)
+        ).one()
         return BudgetStatus(Decimal(spent), self._limit, unknown > 0)
 
     def ensure_budget(self) -> None:
@@ -114,7 +120,12 @@ class Meter:
         price = self._prices.get(model)
         # Uma chamada interrompida pode ter sido cobrada mesmo sem informar os tokens.
         billed = usage or Usage(input_chars // CHARS_PER_TOKEN, 0)
+        cost = usage.cost(price) if usage and price else None
+        budget = billed.cost(price or self._worst_price)
         with self._session_factory.begin() as session:
+            # Um registro por vez, para que exatamente um perceba cada limite cruzado.
+            session.execute(select(func.pg_advisory_xact_lock(func.hashtext("llm_usage"))))
+            before = self._status(session).spent_usd
             session.add(
                 LlmUsage(
                     created_at=self._now(),
@@ -123,9 +134,29 @@ class Meter:
                     input_tokens=usage.input_tokens if usage else None,
                     output_tokens=usage.output_tokens if usage else None,
                     cached_tokens=usage.cached_tokens if usage else None,
-                    cost_usd=usage.cost(price) if usage and price else None,
-                    budget_usd=billed.cost(price or self._worst_price),
+                    cost_usd=cost,
+                    budget_usd=budget,
                     duration_ms=duration_ms,
                     outcome=outcome,
+                    trace_id=current_trace_id(),
                 )
             )
+        measured: dict[str, int | float | None] = {
+            "input_tokens": usage.input_tokens if usage else None,
+            "output_tokens": usage.output_tokens if usage else None,
+            "cached_tokens": usage.cached_tokens if usage else None,
+            "cost_usd": float(cost) if cost is not None else None,
+        }
+        annotate(outcome=outcome, **measured)
+        log_event(
+            "llm_call",
+            None,
+            operation=operation,
+            model=model,
+            outcome=outcome,
+            duration_ms=duration_ms,
+            **measured,
+        )
+        for percentage in ALERT_PERCENTAGES:
+            if before < self._limit * percentage / 100 <= before + budget:
+                log_event("budget_threshold", threshold=percentage)

@@ -11,9 +11,11 @@ from second_brain.llm.embeddings import build_embedder
 from second_brain.llm.usage import Meter, load_prices
 from second_brain.processing import Deps, process_entry
 from second_brain.queue import LocalQueue, Queue, SqsQueue
+from second_brain.telemetry import setup_telemetry
 
 
 def build_deps(settings: Settings) -> Deps:
+    setup_telemetry()
     engine = create_db_engine(settings.database_url.get_secret_value())
     session_factory = create_session_factory(engine)
     return Deps(

@@ -18,4 +18,4 @@ RUN uv sync --frozen --no-dev --no-editable
 COPY --from=interface /frontend/dist ./static
 ENV STATIC_DIR=/app/static
 USER 1000
-CMD ["sh", "-c", "exec uvicorn --factory second_brain.api:production_app --host 0.0.0.0 --port $PORT"]
+CMD ["sh", "-c", "exec uvicorn --factory second_brain.api:production_app --host 0.0.0.0 --port $PORT --no-access-log"]

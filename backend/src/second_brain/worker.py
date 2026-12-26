@@ -4,7 +4,6 @@ Estas rotas não têm login. Só podem existir em uma função sem endereço pú
 """
 
 import json
-import logging
 from typing import Any
 
 from fastapi import APIRouter
@@ -12,15 +11,16 @@ from fastapi.responses import JSONResponse
 
 from second_brain.processing import Deps, Outcome, process_entry, sweep
 from second_brain.queue import Queue
-
-logger = logging.getLogger(__name__)
+from second_brain.telemetry import continued_trace, log_event
 
 
 def _succeeded(record: dict[str, Any], deps: Deps) -> bool:
     try:
-        return process_entry(json.loads(record["body"])["entry_id"], deps) is not Outcome.RETRY
+        message = json.loads(record["body"])
+        with continued_trace(message):
+            return process_entry(message["entry_id"], deps) is not Outcome.RETRY
     except Exception as error:
-        logger.warning("message_failed %s", type(error).__name__)
+        log_event("request_failed", error, operation="message")
         return False
 
 

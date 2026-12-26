@@ -22,10 +22,41 @@ services:
   app:
     build: .
     env_file: .env
-    environment: *database
+    environment:
+      <<: *database
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://grafana:4318}
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  # Cria o usuário que o Grafana usa para ler custos e tempos. A senha é só deste ambiente.
+  grafana-reader:
+    image: pgvector/pgvector:pg17
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: second_brain
+    command:
+      - psql
+      - --set=ON_ERROR_STOP=1
+      - --file=/grafana_reader.sql
+      - --command=ALTER ROLE grafana_reader PASSWORD 'local'
+    volumes: ["./observability/grafana_reader.sql:/grafana_reader.sql:ro"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Grafana, Loki e Tempo para desenvolvimento, sem login. Só neste computador.
+  grafana:
+    image: grafana/otel-lgtm:0.29.0
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./observability/dashboards:/dashboards:ro
+      - ./observability/alerts.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/alerts.yaml:ro
+      - ./observability/local/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/second-brain.yaml:ro
+      - ./observability/local/postgres.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/postgres.yaml:ro
+      - grafana:/data
+
 volumes:
   db:
+  grafana:
