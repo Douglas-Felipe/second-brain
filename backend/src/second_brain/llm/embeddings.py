@@ -1,10 +1,12 @@
 import math
+import time
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
 
 from second_brain.config import EMBEDDING_PROVIDERS, Settings
+from second_brain.llm.usage import Meter, Usage
 from second_brain.models import EMBEDDING_DIMENSIONS
 
 URLS = {
@@ -95,6 +97,32 @@ class HttpEmbedder:
         if len(vectors) != len(texts):
             raise EmbeddingError("quantidade de vetores diferente da pedida")
         return EmbeddingResult(vectors, tokens)
+
+
+def metered_embed(
+    operation: Literal["embed_documents", "embed_query"],
+    embedder: Embedder,
+    meter: Meter,
+    texts: list[str],
+) -> EmbeddingResult:
+    """Chama o provedor e registra o gasto, inclusive quando falha."""
+    started = time.monotonic()
+    result = None
+    try:
+        if operation == "embed_query":
+            result = embedder.embed_query(texts[0])
+        else:
+            result = embedder.embed_documents(texts)
+        return result
+    finally:
+        meter.record(
+            operation,
+            embedder.model,
+            Usage(result.input_tokens, 0) if result else None,
+            round((time.monotonic() - started) * 1000),
+            "ok" if result else "error",
+            sum(map(len, texts)),
+        )
 
 
 def build_embedder(spec: str, settings: Settings) -> Embedder:
