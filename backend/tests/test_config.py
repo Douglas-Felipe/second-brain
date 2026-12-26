@@ -8,6 +8,8 @@ def clean_environment(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/x")
     monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
     monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
+    monkeypatch.setenv("APP_PASSWORD_HASH", "hash")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
     for name in (
         "GOOGLE_CLOUD_PROJECT",
         "GOOGLE_CREDENTIALS_JSON",
@@ -73,3 +75,31 @@ def test_embedding_provider_requires_its_key(monkeypatch):
     monkeypatch.setenv("EMBEDDING_MODEL", "voyage:voyage-4")
     with pytest.raises(ConfigError, match="VOYAGE_API_KEY"):
         load_settings()
+
+
+@pytest.mark.parametrize("variable", ["APP_PASSWORD_HASH", "SESSION_SECRET"])
+def test_login_variables_are_required(monkeypatch, variable):
+    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
+    monkeypatch.delenv(variable)
+    with pytest.raises(ConfigError, match=variable):
+        load_settings()
+    monkeypatch.setenv("APP_ROLE", "worker")
+    load_settings()
+
+
+def test_demo_does_not_need_a_password(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("DEMO_MODE", "true")
+    monkeypatch.delenv("APP_PASSWORD_HASH")
+    assert load_settings().demo_mode
+
+
+def test_short_session_secret_is_rejected(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("SESSION_SECRET", "curto")
+    with pytest.raises(ConfigError, match="SESSION_SECRET") as error:
+        load_settings()
+    assert "curto" not in str(error.value)

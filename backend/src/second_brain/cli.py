@@ -1,5 +1,8 @@
 import argparse
+import sys
+from getpass import getpass
 
+from second_brain.auth import encode_password
 from second_brain.config import get_settings
 from second_brain.processing import process_entry, reindex, sweep
 from second_brain.queue import LocalQueue
@@ -20,7 +23,17 @@ def _reindex() -> None:
         print(f"  {outcome.value}: {count}")
 
 
+def _hash_password() -> None:
+    password = getpass("Senha (mínimo de 12 caracteres): ")
+    if len(password) < 12:
+        sys.exit("A senha precisa ter pelo menos 12 caracteres.")
+    if getpass("Repita a senha: ") != password:
+        sys.exit("As senhas são diferentes.")
+    print(f"APP_PASSWORD_HASH={encode_password(password)}")
+
+
 COMMANDS = {
+    "hash-password": (_hash_password, "gera o valor de APP_PASSWORD_HASH"),
     "sweep": (_sweep, "processa entradas pendentes ou interrompidas"),
     "reindex": (_reindex, "refaz os vetores depois de trocar EMBEDDING_MODEL"),
 }

@@ -11,6 +11,10 @@ from fakes import FakeEmbedder, scripted
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from second_brain.auth import encode_password
+
+PASSWORD = "senha-de-teste-123"
+PASSWORD_HASH = encode_password(PASSWORD)
 ADMIN_URL = os.getenv("TEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/postgres")
 
 
@@ -66,6 +70,8 @@ def settings(monkeypatch, database_url):
     monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
     monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
     monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
+    monkeypatch.setenv("APP_PASSWORD_HASH", PASSWORD_HASH)
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
     return load_settings()
 
 
@@ -93,11 +99,15 @@ def make_client(settings, session_factory):
 
     clients = []
 
-    def make(queue, **overrides):
+    default_settings = settings
+
+    def make(queue, settings=default_settings, login=True, **overrides):
         overrides = {"embedder": FakeEmbedder(), "chat_model": scripted("oi"), **overrides}
         app = create_app(settings, session_factory=session_factory, queue=queue, **overrides)
-        client = TestClient(app).__enter__()
+        client = TestClient(app, base_url="https://testserver").__enter__()
         clients.append(client)
+        if login:
+            assert client.post("/api/login", json={"password": PASSWORD}).status_code == 204
         return client
 
     yield make

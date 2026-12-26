@@ -9,6 +9,8 @@ def database_url(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/x")
     monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
     monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
+    monkeypatch.setenv("APP_PASSWORD_HASH", "hash")
+    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
 
 
 @pytest.fixture

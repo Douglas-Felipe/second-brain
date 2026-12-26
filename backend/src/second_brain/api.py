@@ -8,20 +8,23 @@ from typing import Annotated
 from uuid import UUID
 
 from anyio import CancelScope
-from fastapi import APIRouter, Depends, FastAPI, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from langchain_core.language_models import BaseChatModel
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from pydantic_core import PydanticCustomError
 from sqlalchemy.orm import Session
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import Receive, Scope, Send
 
 from second_brain import entries
 from second_brain.agent import ConversationNotFound, Event, answer
+from second_brain.auth import SESSION_SECONDS, log_in, require_access, session_key
 from second_brain.config import Settings, get_settings
 from second_brain.db import SessionFactory
+from second_brain.demo import allow_question
 from second_brain.llm.embeddings import Embedder
 from second_brain.llm.providers import build_chat_model
 from second_brain.llm.usage import Meter, load_prices
@@ -88,7 +91,30 @@ def _session(request: Request) -> Iterator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(_session)]
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(require_access)])
+public_router = APIRouter(prefix="/api")
+
+
+class LoginInput(BaseModel):
+    password: str = Field(max_length=1000)
+
+
+@public_router.post("/login", status_code=204)
+def login(request: Request, session: SessionDep, body: LoginInput) -> None:
+    log_in(request, session, body.password, request.app.state.settings)
+
+
+@public_router.post("/logout", status_code=204)
+def logout(request: Request) -> None:
+    request.session.clear()
+
+
+@public_router.get("/session")
+def session_status(request: Request) -> dict[str, bool]:
+    return {
+        "authenticated": bool(request.session.get("authenticated")),
+        "demo": request.app.state.settings.demo_mode,
+    }
 
 
 def _enqueue(request: Request, entry: Entry) -> None:
@@ -196,8 +222,16 @@ class EventStream(StreamingResponse):
                 await run_in_threadpool(self._events.close)
 
 
+def _demo_limit_reached() -> Generator[Event]:
+    message = "O limite diário de perguntas da demonstração acabou. O diário continua aberto."
+    yield Event("error", {"code": "demo_limit", "message": message})
+
+
 @router.post("/ask")
-def ask(body: AskInput, request: Request) -> EventStream:
+def ask(body: AskInput, request: Request, session: SessionDep) -> EventStream:
+    settings: Settings = request.app.state.settings
+    if settings.demo_mode and not allow_question(request, session, settings):
+        return EventStream(_demo_limit_reached())
     return EventStream(answer(body.question, body.conversation_id, request.app.state.agent))
 
 
@@ -226,6 +260,11 @@ def _validation_error(request: Request, error: Exception) -> JSONResponse:
     return _message(422, f"Valor inválido em {field}." if isinstance(field, str) else "Inválido.")
 
 
+def _http_error(request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, HTTPException)  # noqa: S101
+    return _message(error.status_code, str(error.detail))
+
+
 def create_app(
     settings: Settings,
     *,
@@ -244,6 +283,7 @@ def _create_app(
     settings: Settings, deps: Deps, queue: Queue, chat_model: BaseChatModel | None
 ) -> FastAPI:
     app = FastAPI(title="Segundo cérebro", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.settings = settings
     app.state.deps = deps
     app.state.queue = queue
     app.state.next_sweep = 0.0
@@ -252,8 +292,17 @@ def _create_app(
         app.include_router(create_worker_router(deps, queue))
     else:
         app.state.agent = build_agent_deps(settings, deps, chat_model)
+        app.include_router(public_router)
         app.include_router(router)
+        app.add_middleware(
+            SessionMiddleware,
+            secret_key=session_key(settings),
+            max_age=SESSION_SECONDS,
+            same_site="strict",
+            https_only=True,
+        )
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(
         entries.EntryNotFound, lambda request, error: _message(404, "Anotação não encontrada.")
     )
