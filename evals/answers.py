@@ -393,7 +393,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.answers")
     parser.add_argument("--model", required=True, help="provedor:modelo que responde")
     parser.add_argument("--judge", required=True, help="provedor:modelo que avalia")
-    parser.add_argument("--effort", default="low", help="só para o Muse Ember")
+    parser.add_argument("--effort", default="minimal", help="só para o Muse Ember")
     parser.add_argument("--embedding-model", default=DEFAULT_MODEL)
     parser.add_argument("--dataset", type=Path, default=DATASET, help="ex.: evals/private/vault")
     parser.add_argument("--max-usd", type=Decimal, default=Decimal(2), help="limite de gasto")

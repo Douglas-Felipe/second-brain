@@ -1,4 +1,5 @@
-from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
@@ -48,16 +49,31 @@ class DiaryTools:
     def definitions(self) -> list[BaseTool]:
         return list(self._tools.values())
 
-    def respond_to(self, reply: AIMessage) -> Iterable[BaseMessage]:
-        for call in reply.tool_calls:
-            yield ToolMessage(self._run(call["name"], call["args"]), tool_call_id=call["id"])
-        for invalid in reply.invalid_tool_calls:
-            yield ToolMessage("Argumentos inválidos.", tool_call_id=invalid["id"])
+    def respond_to(self, reply: AIMessage) -> list[BaseMessage]:
+        """Consulta tudo ao mesmo tempo: quase toda a espera é pelo provedor de vetores."""
+        allowed = MAX_TOOL_CALLS - self._calls
+        self._calls += len(reply.tool_calls)
+        with ThreadPoolExecutor(MAX_TOOL_CALLS) as pool:
+            # O contexto leva o rastro da pergunta para a outra thread.
+            running = [
+                pool.submit(copy_context().run, self._run, call["name"], call["args"])
+                for call in reply.tool_calls[: max(allowed, 0)]
+            ]
+            results = [future.result() for future in running]
+        refused = len(reply.tool_calls) - len(results)
+        results += ["limite de buscas atingido; responda com o que já encontrou"] * refused
+        return [
+            *(
+                ToolMessage(result, tool_call_id=call["id"])
+                for call, result in zip(reply.tool_calls, results, strict=True)
+            ),
+            *(
+                ToolMessage("Argumentos inválidos.", tool_call_id=invalid["id"])
+                for invalid in reply.invalid_tool_calls
+            ),
+        ]
 
     def _run(self, name: str, args: Any) -> str:
-        if self._calls >= MAX_TOOL_CALLS:
-            return "limite de buscas atingido; responda com o que já encontrou"
-        self._calls += 1
         if name not in self._tools:
             return "Ferramenta inexistente."
         try:
@@ -83,7 +99,9 @@ class DiaryTools:
 
     def _search_passages(self, query: str, period: Period) -> str:
         result = self._search.search(query, period)
-        self._evidence.partial |= result.partial
+        # Só liga, nunca desliga: outra busca pode estar escrevendo ao mesmo tempo.
+        if result.partial:
+            self._evidence.partial = True
         self._evidence.entry_dates.update({hit.entry_id: hit.entry_date for hit in result.hits})
         if not result.hits:
             return "Nenhum trecho encontrado."

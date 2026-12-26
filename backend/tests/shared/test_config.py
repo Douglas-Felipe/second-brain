@@ -54,6 +54,10 @@ def test_provider_requires_its_key(monkeypatch, model, variable):
     assert load_settings().llm_model == model
 
 
+def test_default_effort_is_the_one_chosen_by_the_eval():
+    assert load_settings().llm_effort == "minimal"
+
+
 def test_secrets_are_hidden_in_repr():
     assert "chave-de-teste" not in repr(load_settings())
 

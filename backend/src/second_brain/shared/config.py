@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     static_dir: DirectoryPath | None = None
     app_timezone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
     llm_model: str
-    llm_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max"] = "low"
+    llm_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max"] = "minimal"
     google_cloud_project: str | None = None
     google_credentials_json: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None

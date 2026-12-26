@@ -105,6 +105,25 @@ def test_sixth_tool_call_is_refused(make_assistant, entry, embedder):
     assert "limite de buscas atingido" in assistant.chat.model.received[-1][-1].content
 
 
+def test_searches_of_the_same_round_run_together(make_assistant, entry, embedder):
+    # Cada busca só termina depois que a outra começou.
+    embedder.before_return = threading.Barrier(2, timeout=5).wait
+    searches = [("search_diary", {"query": query}) for query in ("pgvector", "banco")]
+    assistant = make_assistant(("", searches), f"Achei [#{entry.id}].")
+    events = ask(assistant)
+    assert visible_text(events) == f"Achei [#{entry.id}]."
+    results = assistant.chat.model.received[-1][-2:]
+    assert [result.tool_call_id for result in results] == ["call-0", "call-1"]
+
+
+def test_limit_also_applies_inside_one_round(make_assistant, entry, embedder):
+    calls_before = embedder.calls
+    assistant = make_assistant(("", search_call()[1] * 6), "Pronto.")
+    ask(assistant)
+    assert embedder.calls - calls_before == 5
+    assert "limite de buscas atingido" in assistant.chat.model.received[-1][-1].content
+
+
 def test_model_that_never_stops_searching_ends_with_error(make_assistant, entry):
     assistant = make_assistant(search_call())
     events = ask(assistant)
