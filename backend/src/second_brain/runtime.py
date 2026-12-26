@@ -6,12 +6,18 @@ from langchain_core.language_models import BaseChatModel
 
 from second_brain.agent import AgentDeps
 from second_brain.config import Settings
-from second_brain.db import create_db_engine, create_session_factory
+from second_brain.db import SessionFactory, create_db_engine, create_session_factory
 from second_brain.llm.embeddings import build_embedder
 from second_brain.llm.usage import Meter, load_prices
 from second_brain.processing import Deps, process_entry
 from second_brain.queue import LocalQueue, Queue, SqsQueue
 from second_brain.telemetry import setup_telemetry
+
+
+def build_meter(settings: Settings, session_factory: SessionFactory) -> Meter:
+    return Meter(
+        session_factory, load_prices(), settings.monthly_ai_limit_usd, settings.app_timezone
+    )
 
 
 def build_deps(settings: Settings) -> Deps:
@@ -21,9 +27,7 @@ def build_deps(settings: Settings) -> Deps:
     return Deps(
         session_factory=session_factory,
         embedder=build_embedder(settings.embedding_model, settings),
-        meter=Meter(
-            session_factory, load_prices(), settings.monthly_ai_limit_usd, settings.app_timezone
-        ),
+        meter=build_meter(settings, session_factory),
     )
 
 

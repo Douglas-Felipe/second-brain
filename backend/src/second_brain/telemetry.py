@@ -35,7 +35,6 @@ ALLOWED_ATTRIBUTES = frozenset(
         "duration_ms",
         "entry_id",
         "error_type",
-        "input_chars",
         "input_tokens",
         "location",
         "model",

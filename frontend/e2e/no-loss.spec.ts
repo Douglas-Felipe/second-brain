@@ -1,12 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 import { formatDate, today } from "../src/dates";
-import { entry, login, save, text, unique } from "./helpers";
+import { ask, entry, login, mockBudget, ready, save, text, unique } from "./helpers";
 
 test("o que for escrito durante a resposta continua no campo", async ({ page }) => {
   await login(page);
-  await text(page).fill("pergunta sem fonte");
-  await page.getByRole("button", { name: "Perguntar" }).click();
+  await ask(page, "pergunta sem fonte");
   await expect(page.getByRole("button", { name: "Parar" })).toBeVisible();
   await text(page).fill("nota nova");
   await expect(page.getByText("Esta resposta não cita nenhuma anotação.")).toBeVisible();
@@ -49,7 +48,7 @@ test("editar um texto que mudou em outro lugar não o sobrescreve", async ({ pag
   await login(page);
   const content = unique("conflito");
   await save(page, content);
-  await expect(entry(page, content)).toContainText("pronta", { timeout: 10_000 });
+  await ready(page, content);
   await entry(page, content).getByRole("button", { name: "Editar" }).click();
   await page.evaluate(async (wanted) => {
     const { items } = await (await fetch("/api/entries?limit=200")).json();
@@ -69,11 +68,7 @@ test("editar um texto que mudou em outro lugar não o sobrescreve", async ({ pag
 });
 
 test("sem limite de IA, a página não fica consultando o servidor", async ({ page }) => {
-  await page.route("**/api/budget", (route) =>
-    route.fulfill({
-      json: { spent_usd: 10, limit_usd: 10, ratio: 1, has_unknown_costs: false },
-    }),
-  );
+  await mockBudget(page, 1);
   let lists = 0;
   await page.route("**/api/entries?*", (route) => {
     lists += 1;

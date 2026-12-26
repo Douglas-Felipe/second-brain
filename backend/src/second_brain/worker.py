@@ -6,11 +6,10 @@ Estas rotas não têm login. Só podem existir em uma função sem endereço pú
 import json
 from typing import Any
 
-from fastapi import APIRouter
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, HTTPException
 
-from second_brain.processing import Deps, Outcome, process_entry, sweep
-from second_brain.queue import Queue
+from second_brain.processing import Deps, process_entry, sweep
+from second_brain.queue import Outcome, Queue
 from second_brain.telemetry import continued_trace, log_event
 from second_brain.transfer import backup
 
@@ -28,8 +27,8 @@ def _succeeded(record: dict[str, Any], deps: Deps) -> bool:
 def create_worker_router(deps: Deps, queue: Queue, backup_destination: str | None) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/events", response_model=None)
-    def handle(event: dict[str, Any]) -> dict[str, Any] | JSONResponse:
+    @router.post("/events")
+    def handle(event: dict[str, Any]) -> dict[str, Any]:
         if "Records" in event:
             failed = [item for item in event["Records"] if not _succeeded(item, deps)]
             return {"batchItemFailures": [{"itemIdentifier": item["messageId"]} for item in failed]}
@@ -41,6 +40,6 @@ def create_worker_router(deps: Deps, queue: Queue, backup_destination: str | Non
                 raise RuntimeError("BACKUP_DESTINATION não foi definida")
             with deps.session_factory() as session:
                 return {"backup": backup(session, backup_destination)}
-        return JSONResponse({"message": "evento desconhecido"}, status_code=400)
+        raise HTTPException(400, "evento desconhecido")
 
     return router

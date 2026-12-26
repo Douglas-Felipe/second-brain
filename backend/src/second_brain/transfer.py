@@ -1,6 +1,5 @@
 """Exportar, importar e copiar as entradas do diário."""
 
-import json
 import zipfile
 from datetime import UTC, date, datetime
 from io import BytesIO
@@ -40,8 +39,7 @@ def export_zip(session: Session, target: BinaryIO) -> int:
     rows = session.scalars(select(Entry).order_by(Entry.id))
     diary = ExportedDiary(entries=[ExportedEntry.model_validate(row) for row in rows])
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
-        content = json.dumps(diary.model_dump(mode="json"), ensure_ascii=False, indent=2)
-        archive.writestr("entries.json", content)
+        archive.writestr("entries.json", diary.model_dump_json(indent=2))
         for entry in diary.entries:
             archive.writestr(
                 f"entries/{entry.entry_date}-{entry.id}.md",

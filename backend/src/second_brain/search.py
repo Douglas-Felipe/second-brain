@@ -2,10 +2,11 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal
 
-from sqlalchemy import ColumnElement, Select, Text, cast, exists, func, literal_column, select
+from sqlalchemy import ColumnElement, Select, Text, cast, exists, func, literal_column, or_, select
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.orm import Session
 
+from second_brain.entries import in_period
 from second_brain.llm.embeddings import Embedder, EmbeddingError, metered_embed
 from second_brain.llm.usage import Meter
 from second_brain.models import Chunk, Entry
@@ -32,14 +33,6 @@ class SearchResult:
     hits: list[Hit]
     # Verdadeiro quando a busca não cobriu todas as entradas do período.
     partial: bool
-
-
-def _in_period(query: Select[int], start: date | None, end: date | None) -> Select[int]:
-    if start is not None:
-        query = query.where(Entry.entry_date >= start)
-    if end is not None:
-        query = query.where(Entry.entry_date <= end)
-    return query
 
 
 def _by_text(query: str) -> Select[int]:
@@ -76,16 +69,18 @@ def search(
     min_similarity: float = MIN_SIMILARITY,
 ) -> SearchResult:
     rankings: list[tuple[str, Select[int]]] = []
-    not_indexed = _in_period(select(Entry.id).where(Entry.status != "pronta"), start, end)
-    partial = session.scalar(not_indexed.limit(1)) is not None
+    partial = False
+    not_indexed = in_period(select(Entry.id).where(Entry.status != "pronta"), start, end)
+    gaps = [not_indexed.exists()]
     if mode != "text":
         try:
             vector = metered_embed("embed_query", embedder, meter, [query]).vectors[0]
             rankings.append(("vector_search", _by_meaning(vector, embedder.model, min_similarity)))
-            outdated = exists().where(Chunk.embedding_model != embedder.model)
-            partial |= bool(session.scalar(select(outdated)))
+            gaps.append(exists().where(Chunk.embedding_model != embedder.model))
         except EmbeddingError:
             partial = True
+    # Só agora, para não prender uma conexão durante a chamada ao provedor.
+    partial = partial or bool(session.scalar(select(or_(*gaps))))
     if mode != "vector":
         rankings.append(("text_search", _by_text(query)))
 
@@ -93,7 +88,7 @@ def search(
     for name, ranking in rankings:
         with step(name):
             found = session.scalars(
-                _in_period(ranking.join(Entry), start, end).limit(CANDIDATES)
+                in_period(ranking.join(Entry), start, end).limit(CANDIDATES)
             ).all()
             annotate(result_count=len(found))
         for position, chunk_id in enumerate(found, start=1):

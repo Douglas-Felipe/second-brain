@@ -24,12 +24,8 @@ from second_brain import entries
 from second_brain.agent import ConversationNotFound, Event, answer
 from second_brain.auth import SESSION_SECONDS, log_in, require_access, session_key
 from second_brain.config import Settings, get_settings
-from second_brain.db import SessionFactory
 from second_brain.demo import allow_question
 from second_brain.entries import EntryText, StorableText
-from second_brain.llm.embeddings import Embedder
-from second_brain.llm.providers import build_chat_model
-from second_brain.llm.usage import Meter, load_prices
 from second_brain.models import Entry
 from second_brain.processing import Deps, sweep
 from second_brain.queue import Queue
@@ -102,6 +98,8 @@ def session_status(request: Request) -> dict[str, bool]:
 
 def _enqueue(request: Request, entry: Entry) -> None:
     """A entrada já está salva; se a fila falhar, a varredura a reenvia."""
+    if entry.status != "pendente":
+        return
     queue: Queue = request.app.state.queue
     try:
         with step("enqueue_entry", entry_id=entry.id):
@@ -149,16 +147,14 @@ def get_entry(entry_id: int, session: SessionDep) -> Entry:
 @router.put("/entries/{entry_id}", response_model=EntryOutput)
 def update_entry(entry_id: int, body: EntryUpdate, request: Request, session: SessionDep) -> Entry:
     entry = entries.update_entry(session, entry_id, body.text, body.entry_date, body.version)
-    if entry.status == "pendente":
-        _enqueue(request, entry)
+    _enqueue(request, entry)
     return entry
 
 
 @router.post("/entries/{entry_id}/retry", response_model=EntryOutput)
 def retry_entry(entry_id: int, request: Request, session: SessionDep) -> Entry:
     entry = entries.retry_entry(session, entry_id)
-    if entry.status == "pendente":
-        _enqueue(request, entry)
+    _enqueue(request, entry)
     return entry
 
 
@@ -227,6 +223,7 @@ def budget(request: Request) -> dict[str, float | bool]:
         "spent_usd": float(status.spent_usd),
         "limit_usd": float(status.limit_usd),
         "ratio": float(status.ratio),
+        "exceeded": status.exceeded,
         "has_unknown_costs": status.has_unknown_costs,
     }
 
@@ -269,20 +266,6 @@ class Interface(StaticFiles):
 
 
 def create_app(
-    settings: Settings,
-    *,
-    session_factory: SessionFactory,
-    queue: Queue,
-    embedder: Embedder,
-    chat_model: BaseChatModel | None,
-) -> FastAPI:
-    meter = Meter(
-        session_factory, load_prices(), settings.monthly_ai_limit_usd, settings.app_timezone
-    )
-    return _create_app(settings, Deps(session_factory, embedder, meter), queue, chat_model)
-
-
-def _create_app(
     settings: Settings, deps: Deps, queue: Queue, chat_model: BaseChatModel | None
 ) -> FastAPI:
     app = FastAPI(
@@ -339,6 +322,10 @@ def _create_app(
 def production_app() -> FastAPI:
     settings = get_settings()
     deps = build_deps(settings)
-    is_api = settings.app_role == "api"
-    chat_model = build_chat_model(settings.llm_model, settings) if is_api else None
-    return _create_app(settings, deps, build_queue(settings, deps), chat_model)
+    chat_model = None
+    if settings.app_role == "api":
+        # Só aqui: carregar os provedores atrasaria a partida do worker, que não os usa.
+        from second_brain.llm.providers import build_chat_model
+
+        chat_model = build_chat_model(settings.llm_model, settings)
+    return create_app(settings, deps, build_queue(settings, deps), chat_model)

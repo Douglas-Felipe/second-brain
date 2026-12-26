@@ -24,6 +24,12 @@ telemetry.strict = True
 
 PASSWORD = "senha-de-teste-123"
 PASSWORD_HASH = encode_password(PASSWORD)
+REQUIRED_ENV = {
+    "DEEPINFRA_API_KEY": "chave-de-teste",
+    "MONTHLY_AI_LIMIT_USD": "10",
+    "APP_PASSWORD_HASH": PASSWORD_HASH,
+    "SESSION_SECRET": "s" * 32,
+}
 ADMIN_URL = os.getenv("TEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/postgres")
 
 
@@ -116,10 +122,8 @@ def settings(monkeypatch, database_url):
     monkeypatch.setenv("DATABASE_URL", database_url)
     monkeypatch.setenv("LLM_MODEL", "openai:fake")
     monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
-    monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
-    monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
-    monkeypatch.setenv("APP_PASSWORD_HASH", PASSWORD_HASH)
-    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    for name, value in REQUIRED_ENV.items():
+        monkeypatch.setenv(name, value)
     return load_settings()
 
 
@@ -130,10 +134,15 @@ class RecordingQueue:
     def send(self, entry_id):
         self.sent.append(entry_id)
 
+    def send_many(self, entry_ids):
+        self.sent.extend(entry_ids)
+
 
 class BrokenQueue:
     def send(self, entry_id):
         raise ConnectionError("fila fora do ar")
+
+    send_many = send
 
 
 @pytest.fixture
@@ -144,14 +153,17 @@ def queue():
 @pytest.fixture
 def make_client(settings, session_factory):
     from second_brain.api import create_app
+    from second_brain.processing import Deps
+    from second_brain.runtime import build_meter
 
     clients = []
 
     default_settings = settings
 
     def make(queue, settings=default_settings, login=True, **overrides):
-        overrides = {"embedder": FakeEmbedder(), "chat_model": scripted("oi"), **overrides}
-        app = create_app(settings, session_factory=session_factory, queue=queue, **overrides)
+        embedder = overrides.get("embedder", FakeEmbedder())
+        deps = Deps(session_factory, embedder, build_meter(settings, session_factory))
+        app = create_app(settings, deps, queue, overrides.get("chat_model", scripted("oi")))
         client = TestClient(app, base_url="https://testserver").__enter__()
         clients.append(client)
         if login:

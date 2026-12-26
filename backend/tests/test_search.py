@@ -126,3 +126,12 @@ def test_entry_not_indexed_yet_makes_the_search_partial(run, index, add_entry):
     assert run("pgvector").partial
     assert run("pgvector", mode="text").partial
     assert not run("pgvector", end=date(2026, 4, 30)).partial
+
+
+def test_no_transaction_is_open_while_the_provider_answers(index, deps, embedder):
+    index("pgvector")
+    open_transactions = []
+    with deps.session_factory() as session:
+        embedder.before_return = lambda: open_transactions.append(session.in_transaction())
+        search(session, deps.embedder, deps.meter, "pgvector")
+    assert open_transactions == [False]

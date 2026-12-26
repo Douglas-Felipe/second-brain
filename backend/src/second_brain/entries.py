@@ -1,9 +1,9 @@
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import AfterValidator
 from pydantic_core import PydanticCustomError
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.orm import Session
 
 from second_brain.models import Chunk, Entry, Message
@@ -53,18 +53,22 @@ def create_entry(session: Session, text: str, entry_date: date) -> Entry:
     entry = Entry(text=text, entry_date=entry_date)
     session.add(entry)
     session.commit()
-    session.refresh(entry)
     return entry
+
+
+def in_period[S: Select[Any]](query: S, start: date | None, end: date | None) -> S:
+    """As duas pontas entram no período."""
+    if start is not None:
+        query = query.where(Entry.entry_date >= start)
+    if end is not None:
+        query = query.where(Entry.entry_date <= end)
+    return query
 
 
 def list_entries(
     session: Session, start: date | None, end: date | None, limit: int, offset: int
 ) -> tuple[list[Entry], int]:
-    query = select(Entry)
-    if start is not None:
-        query = query.where(Entry.entry_date >= start)
-    if end is not None:
-        query = query.where(Entry.entry_date <= end)
+    query = in_period(select(Entry), start, end)
     total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
     page = query.order_by(Entry.entry_date.desc(), Entry.id.desc()).limit(limit).offset(offset)
     return list(session.scalars(page)), total
@@ -96,8 +100,9 @@ def update_entry(
         # O texto antigo some da busca já, sem esperar a nova indexação.
         session.execute(delete(Chunk).where(Chunk.entry_id == entry_id))
         _forget_answers(session, entry_id)
-    session.commit()
+    session.flush()
     session.refresh(entry)
+    session.commit()
     return entry
 
 
@@ -112,5 +117,7 @@ def retry_entry(session: Session, entry_id: int) -> Entry:
 
 def delete_entry(session: Session, entry_id: int) -> None:
     _forget_answers(session, entry_id)
-    session.execute(delete(Entry).where(Entry.id == get_entry(session, entry_id).id))
+    deleted = session.scalar(delete(Entry).where(Entry.id == entry_id).returning(Entry.id))
+    if deleted is None:
+        raise EntryNotFound
     session.commit()

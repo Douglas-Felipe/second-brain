@@ -1,4 +1,5 @@
 import pytest
+from conftest import REQUIRED_ENV
 
 from second_brain.config import ConfigError, load_settings
 
@@ -6,10 +7,8 @@ from second_brain.config import ConfigError, load_settings
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/x")
-    monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
-    monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
-    monkeypatch.setenv("APP_PASSWORD_HASH", "hash")
-    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    for name, value in REQUIRED_ENV.items():
+        monkeypatch.setenv(name, value)
     for name in (
         "GOOGLE_CLOUD_PROJECT",
         "GOOGLE_CREDENTIALS_JSON",
@@ -19,6 +18,8 @@ def clean_environment(monkeypatch):
         "LLM_EFFORT",
     ):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
+    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
 
 
 def test_invalid_model_names_variable_without_value(monkeypatch):
@@ -45,6 +46,7 @@ def test_vertex_model_requires_project(monkeypatch):
     ],
 )
 def test_provider_requires_its_key(monkeypatch, model, variable):
+    monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv("LLM_MODEL", model)
     with pytest.raises(ConfigError, match=variable):
         load_settings()
@@ -52,16 +54,12 @@ def test_provider_requires_its_key(monkeypatch, model, variable):
     assert load_settings().llm_model == model
 
 
-def test_secrets_are_hidden_in_repr(monkeypatch):
-    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
-    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
+def test_secrets_are_hidden_in_repr():
     assert "chave-de-teste" not in repr(load_settings())
 
 
 @pytest.mark.parametrize("limit", [None, "0", "-1", "dez"])
 def test_monthly_limit_is_required_and_positive(monkeypatch, limit):
-    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
-    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
     monkeypatch.delenv("MONTHLY_AI_LIMIT_USD")
     if limit:
         monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", limit)
@@ -70,8 +68,6 @@ def test_monthly_limit_is_required_and_positive(monkeypatch, limit):
 
 
 def test_embedding_provider_requires_its_key(monkeypatch):
-    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
-    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
     monkeypatch.setenv("EMBEDDING_MODEL", "voyage:voyage-4")
     with pytest.raises(ConfigError, match="VOYAGE_API_KEY"):
         load_settings()
@@ -79,8 +75,6 @@ def test_embedding_provider_requires_its_key(monkeypatch):
 
 @pytest.mark.parametrize("variable", ["APP_PASSWORD_HASH", "SESSION_SECRET"])
 def test_login_variables_are_required(monkeypatch, variable):
-    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
-    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
     monkeypatch.delenv(variable)
     with pytest.raises(ConfigError, match=variable):
         load_settings()
@@ -89,16 +83,12 @@ def test_login_variables_are_required(monkeypatch, variable):
 
 
 def test_demo_does_not_need_a_password(monkeypatch):
-    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
-    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
     monkeypatch.setenv("DEMO_MODE", "true")
     monkeypatch.delenv("APP_PASSWORD_HASH")
     assert load_settings().demo_mode
 
 
 def test_short_session_secret_is_rejected(monkeypatch):
-    monkeypatch.setenv("LLM_MODEL", "openai:any-model")
-    monkeypatch.setenv("OPENAI_API_KEY", "chave-de-teste")
     monkeypatch.setenv("SESSION_SECRET", "curto")
     with pytest.raises(ConfigError, match="SESSION_SECRET") as error:
         load_settings()

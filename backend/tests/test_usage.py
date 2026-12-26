@@ -82,5 +82,6 @@ def test_budget_route(client):
         "spent_usd": 0,
         "limit_usd": 10,
         "ratio": 0,
+        "exceeded": False,
         "has_unknown_costs": False,
     }

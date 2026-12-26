@@ -25,13 +25,11 @@ interface Props {
 
 function Editor({ entry, onSave, onCancel }: {
   entry: Entry;
-  onSave: (text: string, date: string, version: number) => void;
+  onSave: (text: string, date: string) => void;
   onCancel: () => void;
 }) {
   const [text, setText] = useState(entry.text);
   const [date, setDate] = useState(entry.entry_date);
-  // A lista se atualiza sozinha; vale a versão que a pessoa abriu.
-  const [version] = useState(entry.version);
   return (
     <>
       <input
@@ -49,7 +47,7 @@ function Editor({ entry, onSave, onCancel }: {
           onChange={(event) => setText(event.target.value)}
         />
         <div className="actions">
-          <button className="primary" onClick={() => onSave(text, date || entry.entry_date, version)}>
+          <button className="primary" onClick={() => onSave(text, date || entry.entry_date)}>
             Salvar
           </button>
           <button onClick={onCancel}>Cancelar</button>
@@ -60,13 +58,14 @@ function Editor({ entry, onSave, onCancel }: {
 }
 
 export function EntryList({ page, filter, onFilter, readOnly, onUpdate, onDelete, onRetry }: Props) {
-  const [editing, setEditing] = useState<number | null>(null);
+  // A lista se atualiza sozinha; a edição parte da anotação que a pessoa abriu.
+  const [editing, setEditing] = useState<Entry | null>(null);
   const [deleting, setDeleting] = useState<Entry | null>(null);
   const filtered = filter.start !== "" || filter.end !== "";
 
   return (
     <section aria-labelledby="entries-title">
-      <div className="row list-header">
+      <div className="row">
         <div>
           <h2 id="entries-title">Anotações</h2>
           <div className="filter">
@@ -110,12 +109,12 @@ export function EntryList({ page, filter, onFilter, readOnly, onUpdate, onDelete
       <ul>
         {page?.items.map((entry) => (
           <li key={entry.id} className="row">
-            {editing === entry.id ? (
+            {editing?.id === entry.id ? (
               <Editor
-                entry={entry}
+                entry={editing}
                 onCancel={() => setEditing(null)}
-                onSave={async (text, date, version) => {
-                  if (await onUpdate(entry.id, text, date, version)) setEditing(null);
+                onSave={async (text, date) => {
+                  if (await onUpdate(entry.id, text, date, editing.version)) setEditing(null);
                 }}
               />
             ) : (
@@ -132,7 +131,7 @@ export function EntryList({ page, filter, onFilter, readOnly, onUpdate, onDelete
                             Tentar de novo
                           </button>
                         )}
-                        <button className="quiet" onClick={() => setEditing(entry.id)}>
+                        <button className="quiet" onClick={() => setEditing(entry)}>
                           Editar
                         </button>
                         <button className="quiet" onClick={() => setDeleting(entry)}>

@@ -89,6 +89,7 @@ header.row {
 .logout {
   grid-column: 2;
   justify-self: start;
+  margin-left: -0.3rem;
 }
 
 .budget {
@@ -314,8 +315,4 @@ dialog::backdrop {
 
 .row > button {
   justify-self: start;
-}
-
-.logout {
-  margin-left: -0.3rem;
 }

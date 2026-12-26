@@ -6,7 +6,6 @@ export interface Turn {
   text: string;
   sources: Source[];
   state: "writing" | "done" | "stopped";
-  grounded: boolean;
   partial: boolean;
 }
 
@@ -44,7 +43,7 @@ export function Answer({ turn, onOpen }: Props) {
           </p>
         )}
         {turn.state === "stopped" && <p className="notice">Resposta interrompida.</p>}
-        {turn.state === "done" && !turn.grounded && (
+        {turn.state === "done" && turn.sources.length === 0 && (
           <p className="notice">Esta resposta não cita nenhuma anotação.</p>
         )}
         {turn.partial && (

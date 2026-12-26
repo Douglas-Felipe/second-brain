@@ -136,15 +136,15 @@ def _usage(message: AIMessageChunk | None) -> Usage | None:
 
 def _call_model(
     deps: AgentDeps, model: Any, messages: list[BaseMessage]
-) -> Generator[AIMessageChunk]:
-    """Repassa os pedaços da resposta e registra o gasto, mesmo se for interrompida."""
+) -> Generator[tuple[AIMessageChunk, AIMessageChunk]]:
+    """Repassa cada pedaço com a resposta até ali e registra o gasto, mesmo se for interrompida."""
     started = time.monotonic()
     received: AIMessageChunk | None = None
     outcome = "cancelled"
     try:
         for chunk in model.stream(messages):
             received = chunk if received is None else received + chunk
-            yield chunk
+            yield chunk, received
         outcome = "ok"
     except Exception:
         outcome = "error"
@@ -247,8 +247,8 @@ def _answer(
         with closing(
             traced("model_call", _call_model(deps, model, messages), model=deps.chat_model_name)
         ) as chunks:
-            for chunk in chunks:
-                reply = chunk if reply is None else reply + chunk
+            for chunk, received in chunks:
+                reply = received
                 if delta := citations.feed(chunk.text):
                     if first_text_ms is None:
                         first_text_ms = round((time.monotonic() - started) * 1000)

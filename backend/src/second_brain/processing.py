@@ -1,29 +1,21 @@
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from enum import Enum
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session
 
 from second_brain.chunking import split_text
 from second_brain.db import SessionFactory
 from second_brain.llm.embeddings import Embedder, metered_embed
-from second_brain.llm.usage import BudgetExceeded, Meter
+from second_brain.llm.usage import Meter
 from second_brain.models import Chunk, Entry
-from second_brain.queue import Queue
+from second_brain.queue import Outcome, Queue
 from second_brain.telemetry import annotate, log_event, step
 
 MAX_ATTEMPTS = 3
 # Menor que a espera da fila (360 s): um processamento interrompido é retomado por ela.
 STUCK_AFTER = timedelta(minutes=5)
-
-
-class Outcome(Enum):
-    DONE = "done"
-    RETRY = "retry"
-    FAILED = "failed"
-    WAITING_BUDGET = "waiting_budget"
-    STALE = "stale"
 
 
 @dataclass(frozen=True)
@@ -58,19 +50,25 @@ def _claim(entry_id: int, deps: Deps) -> Claim | None:
         return Claim(entry_id, entry.version, now, entry.text)
 
 
-def _still_current(entry: Entry | None, claim: Claim) -> bool:
-    return (
-        entry is not None
-        and entry.version == claim.version
-        and entry.status == "processando"
-        and entry.processing_started_at == claim.started_at
+def _claimed_entry(session: Session, claim: Claim) -> Entry | None:
+    """A entrada, travada, se ela ainda for desta execução."""
+    current = (
+        select(Entry)
+        .where(
+            Entry.id == claim.entry_id,
+            Entry.version == claim.version,
+            Entry.status == "processando",
+            Entry.processing_started_at == claim.started_at,
+        )
+        .with_for_update()
     )
+    return session.scalars(current).one_or_none()
 
 
 def _save(claim: Claim, texts: list[str], vectors: list[list[float]], deps: Deps) -> Outcome:
     with deps.session_factory.begin() as session:
-        entry = session.get(Entry, claim.entry_id, with_for_update=True)
-        if entry is None or not _still_current(entry, claim):
+        entry = _claimed_entry(session, claim)
+        if entry is None:
             return Outcome.STALE
         session.execute(delete(Chunk).where(Chunk.entry_id == claim.entry_id))
         session.add_all(
@@ -90,8 +88,8 @@ def _save(claim: Claim, texts: list[str], vectors: list[list[float]], deps: Deps
 
 def _fail(claim: Claim, deps: Deps) -> Outcome:
     with deps.session_factory.begin() as session:
-        entry = session.get(Entry, claim.entry_id, with_for_update=True)
-        if entry is None or not _still_current(entry, claim):
+        entry = _claimed_entry(session, claim)
+        if entry is None:
             return Outcome.STALE
         failed = entry.attempts >= MAX_ATTEMPTS
         entry.status = "falhou" if failed else "pendente"
@@ -110,9 +108,7 @@ def process_entry(entry_id: int, deps: Deps) -> Outcome:
 
 
 def _process(entry_id: int, deps: Deps) -> Outcome:
-    try:
-        deps.meter.ensure_budget()
-    except BudgetExceeded:
+    if deps.meter.month_status().exceeded:
         return Outcome.WAITING_BUDGET
     claim = _claim(entry_id, deps)
     if claim is None:
@@ -129,9 +125,7 @@ def _process(entry_id: int, deps: Deps) -> Outcome:
 
 def sweep(deps: Deps, queue: Queue) -> int:
     """Reenvia o que ficou para trás: entradas pendentes ou interrompidas no meio."""
-    try:
-        deps.meter.ensure_budget()
-    except BudgetExceeded:
+    if deps.meter.month_status().exceeded:
         return 0
     with deps.session_factory.begin() as session:
         stuck = (
@@ -145,8 +139,7 @@ def sweep(deps: Deps, queue: Queue) -> int:
         entry_ids = list(session.scalars(pending))
     for entry_id in failed:
         log_event("entry_failed", entry_id=entry_id, attempts=MAX_ATTEMPTS)
-    for entry_id in entry_ids:
-        queue.send(entry_id)
+    queue.send_many(entry_ids)
     return len(entry_ids)
 
 

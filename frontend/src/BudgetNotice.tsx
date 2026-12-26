@@ -8,7 +8,7 @@ export function BudgetNotice({ budget }: { budget: Budget }) {
       <p>
         {usd.format(budget.spent_usd)} de {usd.format(budget.limit_usd)} em IA neste mês
       </p>
-      {budget.ratio >= 1 ? (
+      {budget.exceeded ? (
         <p className="notice">
           O limite de IA deste mês acabou. Você ainda pode guardar; as anotações entram na busca
           quando houver limite.

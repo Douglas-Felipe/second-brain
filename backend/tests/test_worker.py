@@ -1,24 +1,13 @@
 import json
 
 import pytest
-from fastapi.testclient import TestClient
 
-from second_brain.api import create_app
 from second_brain.queue import SqsQueue
 
 
 @pytest.fixture
-def worker(settings, session_factory, queue, embedder):
-    worker_settings = settings.model_copy(update={"app_role": "worker"})
-    return TestClient(
-        create_app(
-            worker_settings,
-            session_factory=session_factory,
-            queue=queue,
-            embedder=embedder,
-            chat_model=None,
-        )
-    )
+def worker(make_client, queue, embedder):
+    return make_client(queue, chat_model=None, embedder=embedder, login=False)
 
 
 def record(message_id, body):
@@ -74,3 +63,17 @@ def test_sqs_queue_sends_only_the_id():
 
     SqsQueue("https://fila", client=Client()).send(7)
     assert sent == [{"QueueUrl": "https://fila", "MessageBody": '{"entry_id": 7}'}]
+
+
+def test_sqs_queue_sends_many_in_batches_and_reports_failures(exported):
+    batches = []
+
+    class Client:
+        def send_message_batch(self, **batch):
+            batches.append(batch)
+            return {"Failed": [{"Id": "10"}]} if len(batches) == 1 else {}
+
+    SqsQueue("https://fila", client=Client()).send_many(list(range(1, 13)))
+    assert [len(batch["Entries"]) for batch in batches] == [10, 2]
+    assert batches[1]["Entries"][0] == {"Id": "11", "MessageBody": '{"entry_id": 11}'}
+    assert [log.log_record.attributes["entry_id"] for log in exported.logs] == [10]

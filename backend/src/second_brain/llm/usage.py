@@ -56,6 +56,10 @@ class BudgetStatus:
     def ratio(self) -> Decimal:
         return self.spent_usd / self.limit_usd
 
+    @property
+    def exceeded(self) -> bool:
+        return self.ratio >= 1
+
 
 def load_prices() -> dict[str, Price]:
     raw = files("second_brain").joinpath("prices.toml").read_text(encoding="utf-8")
@@ -105,7 +109,7 @@ class Meter:
         return BudgetStatus(Decimal(spent), self._limit, unknown > 0)
 
     def ensure_budget(self) -> None:
-        if self.month_status().ratio >= 1:
+        if self.month_status().exceeded:
             raise BudgetExceeded
 
     def record(
@@ -121,11 +125,17 @@ class Meter:
         price = self._prices.get(model)
         complete = usage is not None and outcome == "ok"
         cost = usage.cost(price) if usage and price and complete else None
-        budget = usage.cost(price or self._worst_price) if usage else Decimal(0)
+        limit_price = price or self._worst_price
+        budget = usage.cost(limit_price) if usage else Decimal(0)
         if not complete:
             # Uma chamada interrompida é cobrada, mas informa os tokens só em parte ou não informa.
             estimate = Usage(input_chars // CHARS_PER_TOKEN, output_chars // CHARS_PER_TOKEN)
-            budget = max(budget, estimate.cost(price or self._worst_price))
+            budget = max(budget, estimate.cost(limit_price))
+        tokens = {
+            "input_tokens": usage.input_tokens if usage else None,
+            "output_tokens": usage.output_tokens if usage else None,
+            "cached_tokens": usage.cached_tokens if usage else None,
+        }
         with self._session_factory.begin() as session:
             # Um registro por vez, para que exatamente um perceba cada limite cruzado.
             session.execute(select(func.pg_advisory_xact_lock(func.hashtext("llm_usage"))))
@@ -135,9 +145,7 @@ class Meter:
                     created_at=self._now(),
                     operation=operation,
                     model=model,
-                    input_tokens=usage.input_tokens if usage else None,
-                    output_tokens=usage.output_tokens if usage else None,
-                    cached_tokens=usage.cached_tokens if usage else None,
+                    **tokens,
                     cost_usd=cost,
                     budget_usd=budget,
                     duration_ms=duration_ms,
@@ -146,9 +154,7 @@ class Meter:
                 )
             )
         measured: dict[str, int | float | None] = {
-            "input_tokens": usage.input_tokens if usage else None,
-            "output_tokens": usage.output_tokens if usage else None,
-            "cached_tokens": usage.cached_tokens if usage else None,
+            **tokens,
             "cost_usd": float(cost) if cost is not None else None,
         }
         annotate(outcome=outcome, **measured)

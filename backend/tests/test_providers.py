@@ -1,4 +1,5 @@
 import pytest
+from conftest import REQUIRED_ENV
 
 from second_brain.config import load_settings
 from second_brain.llm import providers
@@ -7,10 +8,8 @@ from second_brain.llm import providers
 @pytest.fixture(autouse=True)
 def database_url(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost/x")
-    monkeypatch.setenv("DEEPINFRA_API_KEY", "chave-de-teste")
-    monkeypatch.setenv("MONTHLY_AI_LIMIT_USD", "10")
-    monkeypatch.setenv("APP_PASSWORD_HASH", "hash")
-    monkeypatch.setenv("SESSION_SECRET", "s" * 32)
+    for name, value in REQUIRED_ENV.items():
+        monkeypatch.setenv(name, value)
 
 
 @pytest.fixture

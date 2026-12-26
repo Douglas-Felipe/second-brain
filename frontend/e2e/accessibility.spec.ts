@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { entry, login, save, text, unique } from "./helpers";
+import { ask, login, ready, save, text, unique } from "./helpers";
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -17,10 +17,9 @@ test("login, diário, resposta e janela sem violações WCAG", async ({ page }) 
   await login(page);
   const word = unique("acesso");
   await save(page, word);
-  await expect(entry(page, word)).toContainText("pronta", { timeout: 10_000 });
+  await ready(page, word);
   await expectAccessible(page);
-  await text(page).fill(word);
-  await page.getByRole("button", { name: "Perguntar" }).click();
+  await ask(page, word);
   await page.getByRole("button", { name: /Abrir anotação de/ }).click();
   await expectAccessible(page);
 });
@@ -31,7 +30,7 @@ test("guardar e perguntar só pelo teclado", async ({ page }) => {
   await text(page).focus();
   await page.keyboard.type(word);
   await page.keyboard.press("Control+Enter");
-  await expect(entry(page, word)).toContainText("pronta", { timeout: 10_000 });
+  await ready(page, word);
   await text(page).focus();
   await page.keyboard.type(word);
   const ask = page.getByRole("button", { name: "Perguntar" });

@@ -66,7 +66,7 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
   }, [refresh]);
 
   // Sem limite de IA nada anda, e consultar à toa manteria o banco acordado.
-  const hasBudget = budget !== null && budget.ratio < 1;
+  const hasBudget = budget !== null && !budget.exceeded;
   const waiting = hasBudget && page?.items.some((entry) => ["pendente", "processando"].includes(entry.status));
   useEffect(() => {
     if (!waiting) return;
@@ -106,7 +106,7 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
     setRequest(controller);
     setTurns((all) => [
       ...all,
-      { question, text: "", sources: [], state: "writing", grounded: true, partial: false },
+      { question, text: "", sources: [], state: "writing", partial: false },
     ]);
     try {
       await api.askDiary(
@@ -116,9 +116,9 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
           if (event.name === "text") update((turn) => ({ text: turn.text + event.data.delta }));
           if (event.name === "reset") update(() => ({ text: "" }));
           if (event.name === "done") {
-            const { conversation_id, sources, grounded, partial } = event.data;
+            const { conversation_id, sources, partial } = event.data;
             setConversationId(conversation_id);
-            update(() => ({ sources, grounded, partial, state: "done" }));
+            update(() => ({ sources, partial, state: "done" }));
             clearDraft(question);
           }
           if (event.name === "error") {
@@ -162,7 +162,12 @@ export function Diary({ demo, draft, onDraft, onSessionEnd }: Props) {
           <button
             className="quiet logout"
             onClick={async () => {
-              if (await change(api.logout)) onSessionEnd();
+              try {
+                await api.logout();
+                onSessionEnd();
+              } catch (failure) {
+                fail(failure);
+              }
             }}
           >
             Sair
