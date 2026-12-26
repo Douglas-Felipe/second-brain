@@ -1,5 +1,5 @@
 import json
-import logging
+import os
 import time
 from collections.abc import Generator, Iterator
 from contextlib import closing
@@ -26,6 +26,7 @@ from second_brain.auth import SESSION_SECONDS, log_in, require_access, session_k
 from second_brain.config import Settings, get_settings
 from second_brain.db import SessionFactory
 from second_brain.demo import allow_question
+from second_brain.entries import EntryText, StorableText
 from second_brain.llm.embeddings import Embedder
 from second_brain.llm.providers import build_chat_model
 from second_brain.llm.usage import Meter, load_prices
@@ -33,39 +34,15 @@ from second_brain.models import Entry
 from second_brain.processing import Deps, sweep
 from second_brain.queue import Queue
 from second_brain.runtime import build_agent_deps, build_deps, build_queue
+from second_brain.telemetry import ErrorMiddleware, FlushMiddleware, log_event, step
 from second_brain.worker import create_worker_router
 
-logger = logging.getLogger(__name__)
-
-MAX_ENTRY_CHARS = 100_000
 MAX_QUESTION_CHARS = 2_000
 SWEEP_INTERVAL_SECONDS = 600
 
 
-def _storable(text: str) -> str:
-    """Recusa o que o Postgres não consegue guardar."""
-    try:
-        text.encode()
-    except UnicodeEncodeError:
-        text = "\0"
-    if "\0" in text:
-        raise PydanticCustomError("text", "O texto tem um caractere que não pode ser guardado.")
-    return text
-
-
-def _entry_text(text: str) -> str:
-    if not text.strip():
-        raise PydanticCustomError("text", "Escreva algo antes de guardar.")
-    if len(text) > MAX_ENTRY_CHARS:
-        raise PydanticCustomError("text", "A anotação passa do limite de 100.000 caracteres.")
-    return text
-
-
-StorableText = Annotated[str, AfterValidator(_storable)]
-
-
 class EntryInput(BaseModel):
-    text: Annotated[StorableText, AfterValidator(_entry_text)]
+    text: EntryText
     entry_date: date
 
 
@@ -122,9 +99,10 @@ def _enqueue(request: Request, entry: Entry) -> None:
     """A entrada já está salva; se a fila falhar, a varredura a reenvia."""
     queue: Queue = request.app.state.queue
     try:
-        queue.send(entry.id)
+        with step("enqueue_entry", entry_id=entry.id):
+            queue.send(entry.id)
     except Exception as error:
-        logger.warning("queue_send_failed %s", type(error).__name__)
+        log_event("request_failed", error, operation="queue_send", entry_id=entry.id)
 
 
 @router.post("/entries", status_code=201, response_model=EntryOutput)
@@ -143,7 +121,7 @@ def _sweep_when_opened(request: Request) -> None:
     try:
         sweep(state.deps, state.queue)
     except Exception as error:
-        logger.warning("sweep_failed %s", type(error).__name__)
+        log_event("request_failed", error, operation="sweep")
 
 
 @router.get("/entries", response_model=EntryPage, dependencies=[Depends(_sweep_when_opened)])
@@ -302,7 +280,14 @@ def create_app(
 def _create_app(
     settings: Settings, deps: Deps, queue: Queue, chat_model: BaseChatModel | None
 ) -> FastAPI:
-    app = FastAPI(title="Segundo cérebro", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(
+        title="Segundo cérebro",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        # A telemetria do FastAPI registra mensagens de exceção, que podem conter o diário.
+        telemetry={"tracing": False, "metrics": False, "logs": False, "auto_configure": False},
+    )
     app.state.settings = settings
     app.state.deps = deps
     app.state.queue = queue
@@ -321,6 +306,9 @@ def _create_app(
             same_site="strict",
             https_only=True,
         )
+    app.add_middleware(ErrorMiddleware)
+    if "AWS_LAMBDA_FUNCTION_NAME" in os.environ:
+        app.add_middleware(FlushMiddleware)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from second_brain.llm.embeddings import Embedder, EmbeddingError, metered_embed
 from second_brain.llm.usage import Meter
 from second_brain.models import Chunk, Entry
+from second_brain.telemetry import annotate, step
 
 CANDIDATES = 20
 RRF_K = 60
@@ -75,22 +76,24 @@ def search(
     mode: Mode = "hybrid",
     min_similarity: float = MIN_SIMILARITY,
 ) -> SearchResult:
-    rankings: list[Select[int]] = []
+    rankings: list[tuple[str, Select[int]]] = []
     partial = False
     if mode != "text":
         try:
             vector = metered_embed("embed_query", embedder, meter, [query]).vectors[0]
-            rankings.append(_by_meaning(vector, embedder.model, min_similarity))
+            rankings.append(("vector_search", _by_meaning(vector, embedder.model, min_similarity)))
             outdated = exists().where(Chunk.embedding_model != embedder.model)
             partial = bool(session.scalar(select(outdated)))
         except EmbeddingError:
             partial = True
     if mode != "vector":
-        rankings.append(_by_text(query))
+        rankings.append(("text_search", _by_text(query)))
 
     scores: dict[int, float] = {}
-    for ranking in rankings:
-        found = session.scalars(_in_period(ranking, start, end))
+    for name, ranking in rankings:
+        with step(name):
+            found = session.scalars(_in_period(ranking, start, end)).all()
+            annotate(result_count=len(found))
         for position, chunk_id in enumerate(found, start=1):
             scores[chunk_id] = scores.get(chunk_id, 0) + 1 / (RRF_K + position)
     best = sorted(scores, key=lambda chunk_id: (-scores[chunk_id], -chunk_id))[:limit]

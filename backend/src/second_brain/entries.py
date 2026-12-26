@@ -1,9 +1,37 @@
 from datetime import date
+from typing import Annotated
 
+from pydantic import AfterValidator
+from pydantic_core import PydanticCustomError
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from second_brain.models import Chunk, Entry
+
+MAX_ENTRY_CHARS = 100_000
+
+
+def _storable(text: str) -> str:
+    """Recusa o que o Postgres não consegue guardar."""
+    try:
+        text.encode()
+    except UnicodeEncodeError:
+        text = "\0"
+    if "\0" in text:
+        raise PydanticCustomError("text", "O texto tem um caractere que não pode ser guardado.")
+    return text
+
+
+def _entry_text(text: str) -> str:
+    if not text.strip():
+        raise PydanticCustomError("text", "Escreva algo antes de guardar.")
+    if len(text) > MAX_ENTRY_CHARS:
+        raise PydanticCustomError("text", "A anotação passa do limite de 100.000 caracteres.")
+    return text
+
+
+StorableText = Annotated[str, AfterValidator(_storable)]
+EntryText = Annotated[StorableText, AfterValidator(_entry_text)]
 
 
 class EntryNotFound(Exception):

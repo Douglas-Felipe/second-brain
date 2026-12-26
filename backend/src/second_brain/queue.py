@@ -1,14 +1,14 @@
 import json
-import logging
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from typing import TYPE_CHECKING, Any, Protocol
+
+from second_brain.telemetry import log_event, trace_headers
 
 if TYPE_CHECKING:
     from second_brain.processing import Outcome
-
-logger = logging.getLogger(__name__)
 
 
 class Queue(Protocol):
@@ -29,7 +29,7 @@ class LocalQueue:
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="queue")
 
     def send(self, entry_id: int) -> None:
-        self._executor.submit(self._run, entry_id)
+        self._executor.submit(copy_context().run, self._run, entry_id)
 
     def close(self) -> None:
         self._executor.shutdown(wait=True)
@@ -41,7 +41,7 @@ class LocalQueue:
                     return
                 time.sleep(delay)
         except Exception as error:
-            logger.warning("queue_processing_failed %s", type(error).__name__)
+            log_event("request_failed", error, operation="queue", entry_id=entry_id)
 
 
 class SqsQueue:
@@ -54,5 +54,5 @@ class SqsQueue:
         self._client = client
 
     def send(self, entry_id: int) -> None:
-        body = json.dumps({"entry_id": entry_id})
+        body = json.dumps({"entry_id": entry_id, **trace_headers()})
         self._client.send_message(QueueUrl=self._url, MessageBody=body)

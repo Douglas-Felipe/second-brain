@@ -1,4 +1,3 @@
-import logging
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -12,8 +11,7 @@ from second_brain.llm.embeddings import Embedder, metered_embed
 from second_brain.llm.usage import BudgetExceeded, Meter
 from second_brain.models import Chunk, Entry
 from second_brain.queue import Queue
-
-logger = logging.getLogger(__name__)
+from second_brain.telemetry import annotate, log_event, step
 
 MAX_ATTEMPTS = 3
 # Menor que a espera da fila (360 s): um processamento interrompido é retomado por ela.
@@ -97,10 +95,21 @@ def _fail(claim: Claim, deps: Deps) -> Outcome:
             return Outcome.STALE
         failed = entry.attempts >= MAX_ATTEMPTS
         entry.status = "falhou" if failed else "pendente"
-        return Outcome.FAILED if failed else Outcome.RETRY
+        attempts = entry.attempts
+    if not failed:
+        return Outcome.RETRY
+    log_event("entry_failed", entry_id=claim.entry_id, attempts=attempts)
+    return Outcome.FAILED
 
 
 def process_entry(entry_id: int, deps: Deps) -> Outcome:
+    with step("process_entry", entry_id=entry_id):
+        outcome = _process(entry_id, deps)
+        annotate(outcome=outcome.value)
+        return outcome
+
+
+def _process(entry_id: int, deps: Deps) -> Outcome:
     try:
         deps.meter.ensure_budget()
     except BudgetExceeded:
@@ -110,14 +119,11 @@ def process_entry(entry_id: int, deps: Deps) -> Outcome:
         return Outcome.STALE
     try:
         texts = split_text(claim.text)
-        return _save(
-            claim,
-            texts,
-            metered_embed("embed_documents", deps.embedder, deps.meter, texts).vectors,
-            deps,
-        )
+        vectors = metered_embed("embed_documents", deps.embedder, deps.meter, texts).vectors
+        with step("save_chunks", chunk_count=len(texts)):
+            return _save(claim, texts, vectors, deps)
     except Exception as error:
-        logger.warning("entry_attempt_failed %s", type(error).__name__)
+        log_event("request_failed", error, operation="process_entry", entry_id=entry_id)
         return _fail(claim, deps)
 
 
@@ -132,12 +138,13 @@ def sweep(deps: Deps, queue: Queue) -> int:
             Entry.status == "processando",
             Entry.processing_started_at < func.now() - STUCK_AFTER,
         )
-        session.execute(
-            update(Entry).where(*stuck, Entry.attempts >= MAX_ATTEMPTS).values(status="falhou")
-        )
+        exhausted = update(Entry).where(*stuck, Entry.attempts >= MAX_ATTEMPTS)
+        failed = session.scalars(exhausted.values(status="falhou").returning(Entry.id)).all()
         session.execute(update(Entry).where(*stuck).values(status="pendente"))
         pending = select(Entry.id).where(Entry.status == "pendente").order_by(Entry.id)
         entry_ids = list(session.scalars(pending))
+    for entry_id in failed:
+        log_event("entry_failed", entry_id=entry_id, attempts=MAX_ATTEMPTS)
     for entry_id in entry_ids:
         queue.send(entry_id)
     return len(entry_ids)
