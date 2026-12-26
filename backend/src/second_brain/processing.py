@@ -1,5 +1,4 @@
 import logging
-import time
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -9,8 +8,8 @@ from sqlalchemy import delete, func, select, update
 
 from second_brain.chunking import split_text
 from second_brain.db import SessionFactory
-from second_brain.llm.embeddings import Embedder, EmbeddingResult
-from second_brain.llm.usage import BudgetExceeded, Meter, Usage
+from second_brain.llm.embeddings import Embedder, metered_embed
+from second_brain.llm.usage import BudgetExceeded, Meter
 from second_brain.models import Chunk, Entry
 from second_brain.queue import Queue
 
@@ -70,23 +69,6 @@ def _still_current(entry: Entry | None, claim: Claim) -> bool:
     )
 
 
-def _embed(texts: list[str], deps: Deps) -> EmbeddingResult:
-    started = time.monotonic()
-    result = None
-    try:
-        result = deps.embedder.embed_documents(texts)
-        return result
-    finally:
-        deps.meter.record(
-            "embed_documents",
-            deps.embedder.model,
-            Usage(result.input_tokens, 0) if result else None,
-            round((time.monotonic() - started) * 1000),
-            "ok" if result else "error",
-            sum(map(len, texts)),
-        )
-
-
 def _save(claim: Claim, texts: list[str], vectors: list[list[float]], deps: Deps) -> Outcome:
     with deps.session_factory.begin() as session:
         entry = session.get(Entry, claim.entry_id, with_for_update=True)
@@ -128,7 +110,12 @@ def process_entry(entry_id: int, deps: Deps) -> Outcome:
         return Outcome.STALE
     try:
         texts = split_text(claim.text)
-        return _save(claim, texts, _embed(texts, deps).vectors, deps)
+        return _save(
+            claim,
+            texts,
+            metered_embed("embed_documents", deps.embedder, deps.meter, texts).vectors,
+            deps,
+        )
     except Exception as error:
         logger.warning("entry_attempt_failed %s", type(error).__name__)
         return _fail(claim, deps)
