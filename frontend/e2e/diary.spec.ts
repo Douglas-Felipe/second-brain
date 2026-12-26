@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { entry, login, save, text, unique } from "./helpers";
+import { PASSWORD, ask, entry, login, mockBudget, ready, save, text, unique } from "./helpers";
 
 test("senha errada mostra o motivo", async ({ page }) => {
   await page.goto("/");
@@ -15,7 +15,7 @@ test("guardar mostra a entrada ficando pronta sem recarregar", async ({ page }) 
   await save(page, content);
   await expect(text(page)).toHaveValue("");
   await expect(entry(page, content)).toContainText(/pendente|processando/);
-  await expect(entry(page, content)).toContainText("pronta", { timeout: 10_000 });
+  await ready(page, content);
 });
 
 test("guardar com outra data", async ({ page }) => {
@@ -30,9 +30,8 @@ test("perguntar mostra o texto crescendo e abre a fonte", async ({ page }) => {
   await login(page);
   const word = unique("tema");
   await save(page, `${word} estudado com calma`);
-  await expect(entry(page, word)).toContainText("pronta", { timeout: 10_000 });
-  await text(page).fill(word);
-  await page.getByRole("button", { name: "Perguntar" }).click();
+  await ready(page, word);
+  await ask(page, word);
   const answer = page.getByRole("region", { name: "Conversa" });
   await expect(answer).toContainText("Você anotou");
   await expect(page.getByRole("button", { name: "Parar" })).toBeVisible();
@@ -44,15 +43,13 @@ test("perguntar mostra o texto crescendo e abre a fonte", async ({ page }) => {
 
 test("resposta sem fonte é identificada", async ({ page }) => {
   await login(page);
-  await text(page).fill("pergunta sem fonte");
-  await page.getByRole("button", { name: "Perguntar" }).click();
+  await ask(page, "pergunta sem fonte");
   await expect(page.getByText("Esta resposta não cita nenhuma anotação.")).toBeVisible();
 });
 
 test("falha do provedor mantém a pergunta no campo", async ({ page }) => {
   await login(page);
-  await text(page).fill("falha, por favor");
-  await page.getByRole("button", { name: "Perguntar" }).click();
+  await ask(page, "falha, por favor");
   await expect(page.getByRole("alert")).toContainText("Não consegui responder agora");
   await expect(text(page)).toHaveValue("falha, por favor");
 });
@@ -111,11 +108,7 @@ for (const [ratio, message] of [
   [1, "O limite de IA deste mês acabou."],
 ] as const) {
   test(`aviso de gastos em ${ratio * 100}%`, async ({ page }) => {
-    await page.route("**/api/budget", (route) =>
-      route.fulfill({
-        json: { spent_usd: ratio * 10, limit_usd: 10, ratio, has_unknown_costs: false },
-      }),
-    );
+    await mockBudget(page, ratio);
     await login(page);
     await expect(page.getByText(message)).toBeVisible();
     await expect(page.getByRole("button", { name: "Guardar" })).toBeEnabled();
@@ -134,11 +127,7 @@ test("demonstração não tem botões de escrita", async ({ page }) => {
       },
     }),
   );
-  await page.route("**/api/budget", (route) =>
-    route.fulfill({
-      json: { spent_usd: 1, limit_usd: 10, ratio: 0.1, has_unknown_costs: false },
-    }),
-  );
+  await mockBudget(page, 0.1);
   await page.goto("/");
   await expect(entry(page, "fictícia")).toBeVisible();
   await expect(page.getByRole("button", { name: "Perguntar" })).toBeVisible();
@@ -153,7 +142,13 @@ test("sessão expirada volta para o login", async ({ page, context }) => {
   await text(page).fill("não me perca");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expect(page.getByLabel("Senha")).toBeVisible();
-  await page.getByLabel("Senha").fill("senha-de-teste-123");
+  await page.getByLabel("Senha").fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(text(page)).toHaveValue("não me perca");
+});
+
+test("sair volta para o login", async ({ page }) => {
+  await login(page);
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page.getByLabel("Senha")).toBeVisible();
 });

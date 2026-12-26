@@ -2,7 +2,7 @@ import os
 
 from alembic import context
 
-from second_brain.db import create_db_engine
+from second_brain.infrastructure.persistence.engine import create_db_engine
 
 engine = create_db_engine(os.environ["DATABASE_URL"])
 with engine.connect() as connection:

@@ -1,6 +1,6 @@
 # Arquitetura do segundo cérebro
 
-> Arquitetura planejada para a etapa 1 (diário por texto). Nada foi implementado ainda. O que é de etapas futuras está identificado.
+> Arquitetura da etapa 1 (diário por texto). O código já roda no computador; a parte da AWS está planejada, sem deploy ainda. O que é de etapas futuras está identificado.
 
 Os motivos das escolhas estão no [documento de requisitos](superpowers/specs/2026-12-26-second-brain-design.md). As tarefas estão no [plano da etapa 1](superpowers/plans/2026-12-26-stage-1-text-diary.md).
 
@@ -47,6 +47,56 @@ flowchart TB
 ```
 
 O modelo de resposta troca por configuração (`LLM_MODEL`) entre Muse Ember, Claude, GPT e Gemini.
+
+## Organização do código
+
+Back e front seguem as mesmas quatro camadas. As setas mostram quem pode importar quem: tudo aponta para o domínio, que não conhece banco, web nem provedores de IA.
+
+```mermaid
+flowchart LR
+    root["Composição<br/>bootstrap.py, main.py"] --> pres["Apresentação<br/>rotas HTTP, linha de comando"]
+    root --> infra["Infraestrutura<br/>Postgres, IA, filas, cópias"]
+    pres --> app["Aplicação<br/>casos de uso e portas"]
+    infra -->|implementa as portas| app
+    app --> domain["Domínio<br/>regras puras"]
+    pres --> domain
+    infra --> domain
+```
+
+**Back (`backend/src/second_brain/`)**
+
+| Pasta | O que fica aqui |
+|---|---|
+| `domain/` | estados da anotação, divisão em trechos, citações, junção da busca, preços e limite |
+| `application/` | guardar, processar, buscar, perguntar, medir, exportar; `ports.py` define o que cada caso de uso precisa do mundo externo |
+| `infrastructure/` | repositórios SQL, provedores de IA, filas, destino das cópias, senha |
+| `presentation/` | rotas por assunto, tradução de erros, envio aos poucos, linha de comando |
+| `shared/` | configuração e telemetria, usadas por todas as camadas menos o domínio |
+
+`bootstrap.py` escolhe as peças reais e `main.py` tem os pontos de entrada. Só eles conhecem todas as camadas.
+
+A camada de aplicação usa o `langchain-core` diretamente: ele já é a abstração que permite trocar de modelo, e outra por cima só repetiria a primeira.
+
+**Front (`frontend/src/`)**
+
+| Pasta | O que fica aqui |
+|---|---|
+| `domain/` | tipos e regras puras: anotação, conversa, gasto, datas |
+| `infrastructure/` | chamadas HTTP e leitura da resposta aos poucos |
+| `application/` | hooks com o estado e as ações: sessão, anotações, conversa |
+| `presentation/` | páginas, componentes e estilos, sem chamadas ao servidor |
+
+No front, a aplicação importa a infraestrutura diretamente, porque só existe um servidor com quem falar.
+
+**Onde mexer**
+
+| Para | Mude |
+|---|---|
+| usar outro provedor de embeddings compatível | uma entrada em `infrastructure/ai/embeddings.py` e outra em `shared/config.py` |
+| guardar cópias em outro lugar | uma classe em `infrastructure/backup_storage.py` |
+| responder a um erro novo com uma mensagem própria | uma linha em `presentation/http/errors.py` |
+
+Um import na direção errada quebra a verificação: `backend/tests/test_architecture.py` no back e o eslint no front.
 
 ## Guardar uma anotação
 
