@@ -4,14 +4,15 @@ import time
 from collections.abc import Generator, Iterator
 from contextlib import closing
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from anyio import CancelScope
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from langchain_core.language_models import BaseChatModel
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from pydantic_core import PydanticCustomError
@@ -265,6 +266,25 @@ def _http_error(request: Request, error: Exception) -> JSONResponse:
     return _message(error.status_code, str(error.detail))
 
 
+class Interface(StaticFiles):
+    def file_response(
+        self, full_path: Any, stat_result: Any, scope: Scope, status_code: int = 200
+    ) -> Response:
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; font-src 'self' data:;"
+            " frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        )
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        # Os arquivos em assets/ têm o conteúdo no nome; o restante é sempre conferido.
+        is_asset = scope["path"].startswith("/assets/")
+        response.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable" if is_asset else "no-cache"
+        )
+        return response
+
+
 def create_app(
     settings: Settings,
     *,
@@ -314,6 +334,8 @@ def _create_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    if settings.static_dir and chat_model is not None:
+        app.mount("/", Interface(directory=settings.static_dir, html=True))
     return app
 
 
