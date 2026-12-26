@@ -7,7 +7,7 @@ import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
-from fakes import FakeEmbedder
+from fakes import FakeEmbedder, scripted
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -94,7 +94,7 @@ def make_client(settings, session_factory):
     clients = []
 
     def make(queue, **overrides):
-        overrides = {"embedder": FakeEmbedder(), **overrides}
+        overrides = {"embedder": FakeEmbedder(), "chat_model": scripted("oi"), **overrides}
         app = create_app(settings, session_factory=session_factory, queue=queue, **overrides)
         client = TestClient(app).__enter__()
         clients.append(client)

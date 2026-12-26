@@ -11,7 +11,13 @@ from second_brain.queue import SqsQueue
 def worker(settings, session_factory, queue, embedder):
     worker_settings = settings.model_copy(update={"app_role": "worker"})
     return TestClient(
-        create_app(worker_settings, session_factory=session_factory, queue=queue, embedder=embedder)
+        create_app(
+            worker_settings,
+            session_factory=session_factory,
+            queue=queue,
+            embedder=embedder,
+            chat_model=None,
+        )
     )
 
 
