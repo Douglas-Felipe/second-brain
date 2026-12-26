@@ -59,9 +59,26 @@ No `minimal`, as 6 perguntas sem resposta seguiam o mesmo roteiro: uma busca, de
 
 A regra combinada antes da medição era manter a mudança só se o tempo melhorasse. Ele piorou, então ela saiu.
 
-A comparação não é limpa. Quase toda a piora veio da DeepInfra, e a medição não separa um período ruim do provedor do efeito de enviar buscas simultâneas. O que ela mostra com segurança é que o ganho no modelo é pequeno: 0,1 s por pergunta.
+A comparação não é limpa. Quase toda a piora veio da DeepInfra, e o teste abaixo indica um período ruim do provedor, não o efeito das buscas simultâneas. O que ela mostra com segurança é que o ganho no modelo é pequeno: 0,1 s por pergunta.
+
+## DeepInfra: isoladas ou simultâneas
+
+60 buscas fictícias em 26/12/2026, à noite, em 15 ciclos. Cada ciclo fez uma busca isolada e três simultâneas, em ordem sorteada e com conexão nova.
+
+| | Isolada (15) | Simultânea (45) |
+|---|---|---|
+| Mediana | 1,1 s | 1,2 s |
+| Acima de 2 s | 3 (20%) | 8 (18%) |
+| Pior | 6,8 s | 5,8 s |
+| Só abrir a conexão, mediana | 0,36 s | 0,36 s |
+
+- Fazer buscas ao mesmo tempo não atrasa. O provedor é que oscila: a espera pela resposta foi de 0,3 s a 6,4 s com textos do mesmo tamanho.
+- Abrir a conexão custa 0,36 s. O cliente HTTP a fecha após 5 s parada, então quase toda pergunta paga esse tempo.
+
+É uma noite só, a partir de um computador no Brasil.
 
 ## A medir
 
-- A causa dos picos na DeepInfra: chamadas isoladas e simultâneas, alternadas no mesmo período.
+- Manter a conexão com a DeepInfra aberta entre as perguntas.
+- O mesmo modelo em outro provedor, e a DeepInfra em outros horários.
 - O tempo na AWS, onde a distância até os provedores é outra.
