@@ -552,7 +552,7 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 - [x] **Step 3: O usuário revisa** as 30 perguntas e respostas esperadas antes de qualquer calibração.
 - [x] **Step 4: Implementar o eval de busca.** Ele carrega o dataset em um banco temporário, usa os vetores salvos e compara `hybrid`, `vector` e `text`. Termina com erro se a busca principal ficar abaixo de 85% ou mais de uma pergunta (1/24) abaixo da melhor das outras. A principal passou a ser a vetorial na decisão 0003.
 - [x] **Step 5: Gerar vetores e comparar** Qwen3 8B e `voyage-4`. Regra de decisão: trocar o Qwen3 só se o `voyage-4` acertar pelo menos 2 perguntas a mais entre as 24. Registrar em `0002-embeddings.md`.
-- [ ] **Step 6: Calibrar** `max_chars` (800, 1.200, 2.000) e `MIN_SIMILARITY`. Registrar que o ajuste foi feito nas mesmas perguntas da medição, o que tende a favorecer o resultado.
+- [x] **Step 6: Calibrar** `max_chars` (800, 1.200, 2.000) e `MIN_SIMILARITY`. Registrar que o ajuste foi feito nas mesmas perguntas da medição, o que tende a favorecer o resultado.
 - [ ] **Step 7: Implementar o eval de respostas.** Mostra o custo estimado e pede confirmação. Mede afirmações sustentadas, pontos esperados, recusas corretas, custo e tempo. O avaliador é de um provedor diferente do modelo avaliado. Salva JSON com data, modelos e commit.
 - [ ] **Step 8: Rodar** com Muse Ember nos esforços `minimal`, `low` e `medium`, e depois com Claude, GPT e Gemini. Rodar também o teste de contrato da Tarefa 1 nos quatro provedores.
 - [ ] **Step 9: Conferência humana:** o usuário avalia 20 respostas em CSV, sem ver a nota do avaliador. Se a concordância for menor que 80%, ajustar o avaliador antes de publicar números.
