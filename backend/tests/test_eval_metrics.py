@@ -3,6 +3,8 @@ from evals import retrieval
 from evals.retrieval import MissingVectors, SavedEmbedder, failures, recall_at_k
 from fakes import FakeEmbedder
 
+from second_brain.domain.chunking import split_text
+
 
 @pytest.mark.parametrize(
     ("retrieved", "relevant", "expected"),
@@ -64,3 +66,12 @@ def test_without_vectors_only_text_is_measured_and_the_run_fails(run, capsys):
     assert "textual" in printed
     assert "vetorial" not in printed
     assert "--refresh-vectors" in printed
+
+
+@pytest.mark.parametrize("path", sorted(retrieval.VECTORS.glob("*.json.gz")), ids=lambda p: p.name)
+def test_every_text_and_question_has_a_saved_vector(path):
+    saved = SavedEmbedder.load(path)
+    for entry in retrieval._read("entries.json"):
+        saved.embed_documents(split_text(entry["text"]))
+    for question in retrieval._read("questions.json"):
+        saved.embed_query(question["question"])
