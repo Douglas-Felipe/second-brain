@@ -59,24 +59,11 @@ Os passos 1 a 6 da Tarefa 1 e as tarefas 2 a 10 não dependem de nenhuma conta e
 ```
 backend/
   pyproject.toml, alembic.ini, migrations/
-  prices.toml                  preços por milhão de tokens
-  src/second_brain/
-    config.py                  variáveis de ambiente validadas
-    db.py, models.py           conexão e tabelas
-    llm/providers.py           cria o modelo a partir de LLM_MODEL
-    llm/embeddings.py          vetores de documentos e perguntas
-    llm/usage.py               preço, registro e limite de gastos
-    chunking.py                divisão do texto
-    entries.py                 criar, listar, editar, excluir
-    processing.py, queue.py    processamento e fila
-    search.py                  busca híbrida
-    agent.py, citations.py     pergunta, ferramentas e fontes
-    auth.py, demo.py           login e limites da demonstração
-    transfer.py                exportar, importar e cópia semanal
-    telemetry.py               rastros e logs
-    api.py, worker.py, cli.py  entradas da aplicação
-  tests/
-frontend/src/                  interface React
+  src/second_brain/            camadas descritas em docs/architecture.md
+    domain/, application/, infrastructure/, presentation/, shared/
+    bootstrap.py, main.py      composição e pontos de entrada
+  tests/                       mesmas pastas do código
+frontend/src/                  mesmas camadas, em React
 evals/                         dataset, vetores salvos, execução, resultados
 observability/                 painéis e alertas
 infra/                         Terraform
@@ -84,6 +71,8 @@ docs/architecture.md           diagramas, atualizados quando a arquitetura mudar
 docs/decisions/                decisões técnicas
 Dockerfile, compose.yaml, .env.example, README.md, README.en.md, LICENSE
 ```
+
+As tarefas 1 a 10 abaixo citam os caminhos de quando foram executadas, antes da separação em camadas.
 
 ---
 
@@ -624,7 +613,7 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 
 **Files:**
 - Create: `README.md`, `README.en.md`, `docs/images/`, `docs/operations.md`, `docs/decisions/0004-postgres-only.md`, `0005-observability.md`
-- Modify: `backend/src/second_brain/cli.py` (`second-brain seed-demo`)
+- Modify: `backend/src/second_brain/presentation/cli.py` (`second-brain seed-demo`)
 
 - [ ] **Step 1: Carregar a demonstração** com `seed-demo`, que recusa rodar se `DEMO_MODE` não estiver ativo ou se houver entradas. Testes: `test_seed_requires_demo_mode`, `test_seed_refuses_non_empty_database`.
 - [ ] **Step 2: Escrever o README** nos dois idiomas: o que é, demonstração, arquitetura, como rodar, resultados dos evals com data e modelos, custos medidos, imagens dos painéis, limites conhecidos.

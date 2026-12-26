@@ -1,11 +1,11 @@
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/bricolage-grotesque";
-import "./styles.css";
+import "./presentation/styles.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./App";
+import { App } from "./presentation/App";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,7 +1,6 @@
 import os
 from datetime import date
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
@@ -17,8 +16,8 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from sqlalchemy import text
 
-from second_brain import telemetry
-from second_brain.auth import encode_password
+from second_brain.infrastructure.security import encode_password
+from second_brain.shared import telemetry
 
 telemetry.strict = True
 
@@ -88,7 +87,7 @@ def exported(_exporters):
 
 @pytest.fixture(scope="session")
 def engine(database_url):
-    from second_brain.db import create_db_engine
+    from second_brain.infrastructure.persistence.engine import create_db_engine
 
     engine = create_db_engine(database_url)
     yield engine
@@ -97,7 +96,7 @@ def engine(database_url):
 
 @pytest.fixture
 def session_factory(engine):
-    from second_brain.db import create_session_factory
+    from second_brain.infrastructure.persistence.engine import create_session_factory
 
     yield create_session_factory(engine)
     with engine.begin() as connection:
@@ -116,8 +115,15 @@ def session(session_factory):
 
 
 @pytest.fixture
+def unit_of_work(session_factory):
+    from second_brain.infrastructure.persistence.unit_of_work import SqlUnitOfWorkFactory
+
+    return SqlUnitOfWorkFactory(session_factory)
+
+
+@pytest.fixture
 def settings(monkeypatch, database_url):
-    from second_brain.config import load_settings
+    from second_brain.shared.config import load_settings
 
     monkeypatch.setenv("DATABASE_URL", database_url)
     monkeypatch.setenv("LLM_MODEL", "openai:fake")
@@ -151,10 +157,9 @@ def queue():
 
 
 @pytest.fixture
-def make_client(settings, session_factory):
-    from second_brain.api import create_app
-    from second_brain.processing import Deps
-    from second_brain.runtime import build_meter
+def make_client(settings, unit_of_work):
+    from second_brain.bootstrap import build_services
+    from second_brain.presentation.http.app import create_app
 
     clients = []
 
@@ -162,8 +167,9 @@ def make_client(settings, session_factory):
 
     def make(queue, settings=default_settings, login=True, **overrides):
         embedder = overrides.get("embedder", FakeEmbedder())
-        deps = Deps(session_factory, embedder, build_meter(settings, session_factory))
-        app = create_app(settings, deps, queue, overrides.get("chat_model", scripted("oi")))
+        chat_model = overrides.get("chat_model", scripted("oi"))
+        services = build_services(settings, unit_of_work, embedder, chat_model, queue)
+        app = create_app(settings, services)
         client = TestClient(app, base_url="https://testserver").__enter__()
         clients.append(client)
         if login:
@@ -181,12 +187,10 @@ def client(make_client, queue):
 
 
 @pytest.fixture
-def add_entry(session_factory):
-    from second_brain.entries import create_entry
-
+def add_entry(unit_of_work):
     def add(text="Estudei pgvector", entry_date=date(2026, 3, 12)):
-        with session_factory() as session:
-            return create_entry(session, text, entry_date)
+        with unit_of_work() as work:
+            return work.entries.add(text, entry_date)
 
     return add
 
@@ -197,24 +201,23 @@ def embedder():
 
 
 @pytest.fixture
-def make_deps(session_factory, embedder):
-    from second_brain.llm.usage import Meter, load_prices
-    from second_brain.processing import Deps
+def make_services(settings, unit_of_work, embedder, queue):
+    from second_brain.bootstrap import build_services
 
     def make(limit="10"):
-        meter = Meter(session_factory, load_prices(), Decimal(limit), ZoneInfo("America/Sao_Paulo"))
-        return Deps(session_factory, embedder, meter)
+        limited = settings.model_copy(update={"monthly_ai_limit_usd": Decimal(limit)})
+        return build_services(limited, unit_of_work, embedder, queue=queue)
 
     return make
 
 
 @pytest.fixture
-def deps(make_deps):
-    return make_deps()
+def services(make_services):
+    return make_services()
 
 
 @pytest.fixture
-def deps_over_budget(make_deps):
-    deps = make_deps("0.000001")
-    deps.meter.record("answer", "novo:modelo", None, 1, "ok", 1_000_000)
-    return deps
+def services_over_budget(make_services):
+    services = make_services("0.000001")
+    services.meter.record("answer", "novo:modelo", None, 1, "ok", 1_000_000)
+    return services

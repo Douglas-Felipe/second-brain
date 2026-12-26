@@ -1,6 +1,5 @@
 """Aplicação completa com IA falsa, para os testes da interface. Uso: python e2e_server.py PORTA"""
 
-import dataclasses
 import re
 import sys
 import time
@@ -13,11 +12,10 @@ from conftest import ADMIN_URL, REQUIRED_ENV
 from fakes import FakeEmbedder, ScriptedModel, search_call
 from pytest import MonkeyPatch
 
-from second_brain.api import create_app
-from second_brain.config import load_settings
-from second_brain.processing import process_entry
-from second_brain.queue import LocalQueue
-from second_brain.runtime import build_deps
+from second_brain.bootstrap import build_services, build_unit_of_work
+from second_brain.infrastructure.queues import LocalQueue
+from second_brain.presentation.http.app import create_app
+from second_brain.shared.config import load_settings
 
 
 class E2eModel(ScriptedModel):
@@ -58,12 +56,12 @@ def main() -> None:
             patch.setenv(variable, value)
         command.upgrade(Config("alembic.ini"), "head")
         settings = load_settings()
-    embedder = FakeEmbedder()
-    embedder.before_return = lambda: time.sleep(1)
-    deps = dataclasses.replace(build_deps(settings), embedder=FakeEmbedder())
-    slow_deps = dataclasses.replace(deps, embedder=embedder)
-    queue = LocalQueue(lambda entry_id: process_entry(entry_id, slow_deps))
-    app = create_app(settings, deps, queue, E2eModel(script=[], received=[], tools=[]))
+    unit_of_work = build_unit_of_work(settings)
+    slow_embedder = FakeEmbedder()
+    slow_embedder.before_return = lambda: time.sleep(1)
+    queue = LocalQueue(build_services(settings, unit_of_work, slow_embedder).processor.process)
+    model = E2eModel(script=[], received=[], tools=[])
+    app = create_app(settings, build_services(settings, unit_of_work, FakeEmbedder(), model, queue))
     uvicorn.run(app, port=port, log_level="warning")
 
 

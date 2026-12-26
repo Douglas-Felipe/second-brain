@@ -17,4 +17,4 @@ RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv uv sync --frozen --no-de
 COPY --from=interface /frontend/dist ./static
 ENV STATIC_DIR=/app/static
 USER 1000
-CMD ["sh", "-c", "exec uvicorn --factory second_brain.api:production_app --host 0.0.0.0 --port $PORT --no-access-log"]
+CMD ["sh", "-c", "exec uvicorn --factory second_brain.main:api --host 0.0.0.0 --port $PORT --no-access-log"]

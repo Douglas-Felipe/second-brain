@@ -5,7 +5,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGenerationChunk
 
-from second_brain.llm.embeddings import EmbeddingError, EmbeddingResult
+from second_brain.application.ports import EmbeddingError, EmbeddingResult
 
 
 class FakeEmbedder:

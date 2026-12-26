@@ -11,8 +11,8 @@ from langchain_core.messages import AIMessageChunk, HumanMessage, ToolMessage
 from langchain_core.tools import tool
 from pydantic import BaseModel
 
-from second_brain.config import load_settings
-from second_brain.llm.providers import build_chat_model
+from second_brain.infrastructure.ai.chat_models import build_chat_model
+from second_brain.shared.config import load_settings
 
 pytestmark = pytest.mark.live
 MODELS = [name.strip() for name in os.getenv("CONTRACT_MODELS", "").split(",") if name.strip()]

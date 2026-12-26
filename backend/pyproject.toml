@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.scripts]
-second-brain = "second_brain.cli:main"
+second-brain = "second_brain.main:cli"
 
 [build-system]
 requires = ["hatchling"]

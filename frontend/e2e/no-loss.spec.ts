@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { formatDate, today } from "../src/dates";
+import { formatDate, today } from "../src/domain/dates";
 import { ask, entry, login, mockBudget, ready, save, text, unique } from "./helpers";
 
 test("o que for escrito durante a resposta continua no campo", async ({ page }) => {
