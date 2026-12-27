@@ -110,9 +110,9 @@ A tela tem duas ações separadas, **Guardar** e **Perguntar (proposta)**. Assim
 
 **RF11. Demonstração pública**
 - Fica em instalação separada, com banco, arquivos, chaves e cota próprios.
-- Usa somente um diário fictício e não aceita gravação.
+- Usa somente anotações públicas que explicam o próprio projeto ([demo/projeto.md](../../../demo/projeto.md)) e não aceita gravação.
 - Tem limite diário de perguntas por visitante e no total.
-- Ao atingir a cota, mostra um aviso e mantém a navegação pelo diário fictício.
+- Ao atingir a cota, mostra um aviso e mantém a navegação pelas anotações.
 
 ### Etapa 2: temas e conexões
 
@@ -335,7 +335,7 @@ Métricas separadas no Prometheus ficam para quando os dados acima não responde
 
 ### Dataset público
 
-- Um diário fictício em português, com cerca de 60 entradas ao longo de 6 meses. É o mesmo da demonstração.
+- Um diário fictício em português, com cerca de 60 entradas ao longo de 6 meses. A demonstração usa outro conteúdo, sobre o próprio projeto.
 - 30 perguntas na etapa 1: 24 com resposta no diário e 6 sem resposta.
 - As 24 cobrem fato direto, paráfrase, termo exato, período e resumo de várias entradas.
 - Cada pergunta registra as entradas corretas e os pontos que a resposta deve conter.

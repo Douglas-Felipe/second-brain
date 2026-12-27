@@ -12,7 +12,12 @@ export function DiaryHeader({ demo, budget, onLogout }: Props) {
     <header className="row">
       <div>
         <h1>Segundo cérebro</h1>
-        {demo && <p>Demonstração com um diário fictício. Pergunte algo; nada pode ser alterado.</p>}
+        {demo && (
+          <p>
+            Demonstração: este diário explica o próprio projeto. Pergunte, por exemplo, “Por que
+            Postgres?” ou “Como funciona a busca?”. Nada pode ser alterado.
+          </p>
+        )}
         {budget && <BudgetNotice budget={budget} />}
       </div>
       {!demo && (

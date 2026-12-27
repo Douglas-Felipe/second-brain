@@ -8,6 +8,7 @@ from langchain_core.language_models import BaseChatModel
 from second_brain.application.access import DemoQuota, LoginService
 from second_brain.application.asking.assistant import Assistant
 from second_brain.application.asking.chat import MeteredChat
+from second_brain.application.demo import DemoDiary
 from second_brain.application.entries import EntryService
 from second_brain.application.metering import Meter, MeteredEmbedder
 from second_brain.application.ports import Embedder, Queue, UnitOfWorkFactory
@@ -62,6 +63,7 @@ def build_services(
             settings.demo_daily_total,
             settings.app_timezone,
         ),
+        demo_diary=DemoDiary(unit_of_work, settings.demo_mode),
         transfer=transfer,
         backup=BackupService(transfer, build_backup_storage(destination) if destination else None),
         assistant=(

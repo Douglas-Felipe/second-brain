@@ -251,7 +251,7 @@ As tabelas auxiliares `login_attempts` e `demo_questions` ficaram de fora do dia
 Na AWS há duas instalações separadas, com banco, chaves e limite de gastos próprios:
 
 - **`diary`:** o diário real, com login.
-- **`demo`:** pública, somente leitura, com diário fictício.
+- **`demo`:** pública, somente leitura, com anotações que explicam o próprio projeto (`demo/projeto.md`), carregadas a cada publicação.
 
 ## Publicação e segredos
 

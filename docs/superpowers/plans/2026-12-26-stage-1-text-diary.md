@@ -615,7 +615,7 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 - Create: `README.md`, `README.en.md`, `docs/images/`, `docs/operations.md`, `docs/decisions/0004-postgres-only.md`, `0005-observability.md`
 - Modify: `backend/src/second_brain/presentation/cli.py` (`second-brain seed-demo`)
 
-- [ ] **Step 1: Carregar a demonstração** com `seed-demo`, que recusa rodar se `DEMO_MODE` não estiver ativo ou se houver entradas. Testes: `test_seed_requires_demo_mode`, `test_seed_refuses_non_empty_database`.
+- [ ] **Step 1: Carregar a demonstração** com `seed-demo`, que troca as anotações pelo conteúdo de `demo/projeto.md`. Recusa rodar se `DEMO_MODE` não estiver ativo ou se houver anotação que não veio do arquivo. Testes: `test_seed_requires_demo_mode`, `test_seed_never_replaces_an_entry_someone_wrote`. Código pronto; falta publicar.
 - [ ] **Step 2: Escrever o README** nos dois idiomas: o que é, demonstração, arquitetura, como rodar, resultados dos evals com data e modelos, custos medidos, imagens dos painéis, limites conhecidos.
 - [ ] **Step 3: Instalar do zero** em outra máquina seguindo só o README. Avisar que o hash da senha contém `$` e precisa de aspas simples no `.env`. Corrigir o que falhar.
 - [ ] **Step 4: Publicar o ambiente `diary`** vazio, com o ok do usuário.

@@ -15,7 +15,7 @@ from second_brain.domain.entry import (
     EntryStatus,
     Period,
 )
-from second_brain.infrastructure.persistence.records import EntryRecord
+from second_brain.infrastructure.persistence.records import ConversationRecord, EntryRecord
 
 ENTRY_FIELDS = [field.name for field in fields(Entry)]
 
@@ -121,6 +121,11 @@ class SqlArchiveRepository:
     def lock_and_count(self) -> int:
         self._session.execute(text("LOCK TABLE entries IN EXCLUSIVE MODE"))
         return self._session.scalar(select(func.count()).select_from(EntryRecord)) or 0
+
+    def clear(self) -> None:
+        """Apaga as anotações e as conversas que as citavam."""
+        self._session.execute(delete(ConversationRecord))
+        self._session.execute(delete(EntryRecord))
 
     def restore(self, entries: Sequence[ArchivedEntry]) -> None:
         self._session.execute(insert(EntryRecord), [entry.model_dump() for entry in entries])
