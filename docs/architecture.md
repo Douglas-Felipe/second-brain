@@ -1,6 +1,6 @@
 # Arquitetura do segundo cérebro
 
-> Arquitetura da etapa 1 (diário por texto). O código já roda no computador; a parte da AWS está planejada, sem deploy ainda. O que é de etapas futuras está identificado.
+> Arquitetura da etapa 1 (diário por texto). O código roda no computador e, desde 27/12/2026, na AWS, no ambiente de demonstração. O que é de etapas futuras está identificado.
 
 Os motivos das escolhas estão no [documento de requisitos](superpowers/specs/2026-12-26-second-brain-design.md). As tarefas estão no [plano da etapa 1](superpowers/plans/2026-12-26-stage-1-text-diary.md).
 
@@ -266,7 +266,7 @@ flowchart LR
     cloud -->|credencial temporária| google["Vertex AI"]
 ```
 
-O repositório contém apenas `.env.example`, sem valores reais. O acesso temporário do Lambda ao Google ainda precisa ser validado na Tarefa 13 do plano.
+O repositório contém apenas `.env.example`, sem valores reais. O Lambda acessa o Google com credencial temporária ([decisão 0006](decisions/0006-aws-lambda.md)).
 
 ## O que sai do seu controle
 

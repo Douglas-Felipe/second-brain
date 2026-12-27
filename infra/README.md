@@ -61,7 +61,7 @@ gcloud projects add-iam-policy-binding PROJETO --role=roles/aiplatform.user --me
 gcloud iam workload-identity-pools create-cred-config projects/NUMERO_DO_PROJETO/locations/global/workloadIdentityPools/second-brain/providers/aws-lambda --aws --output-file=google.tfvars.json
 ```
 
-O conteúdo do último arquivo vai no segredo `GOOGLE_CREDENTIALS_JSON`. Ele não contém chave. Este acesso ainda não foi validado no Lambda.
+O conteúdo do último arquivo vai no segredo `GOOGLE_CREDENTIALS_JSON`. Ele não contém chave.
 
 ## 4. Ambientes no GitHub
 

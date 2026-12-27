@@ -595,10 +595,10 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 | S3 | bucket de cópias privado, criptografado, com versões, retenção de 180 dias |
 | Alertas | orçamento da AWS de US$ 5 com aviso em 50% e 100%; fila de falhas com mensagens |
 
-- [ ] **Step 2: Conferir a cota de concorrência** da conta. Contas novas podem ter limite baixo demais para reservar execuções. Se for o caso, pedir aumento e, até lá, usar o limite da própria conta.
-- [ ] **Step 3: Configurar o acesso ao Google** com Workload Identity Federation para o papel do Lambda, limitado a esse papel. `GOOGLE_CREDENTIALS_JSON` leva a configuração, que não contém chave. Se não funcionar no Lambda, parar e consultar o usuário antes de usar uma chave fixa.
+- [x] **Step 2: Conferir a cota de concorrência** da conta. Contas novas podem ter limite baixo demais para reservar execuções. Se for o caso, pedir aumento e, até lá, usar o limite da própria conta.
+- [x] **Step 3: Configurar o acesso ao Google** com Workload Identity Federation para o papel do Lambda, limitado a esse papel. `GOOGLE_CREDENTIALS_JSON` leva a configuração, que não contém chave. Se não funcionar no Lambda, parar e consultar o usuário antes de usar uma chave fixa.
 - [x] **Step 4: Criar o fluxo de deploy:** manual, só a partir de `main`, com aprovação no ambiente `diary`. Mostra o que mudaria e só aplica se pedido. Ordem: imagem, migrações, Lambdas, teste de `/healthz`.
-- [ ] **Step 5: Publicar o ambiente `demo`** depois do ok do usuário sobre o `terraform plan`.
+- [x] **Step 5: Publicar o ambiente `demo`** depois do ok do usuário sobre o `terraform plan`.
 - [ ] **Step 6: Validar na AWS**, registrando evidências em `0006-aws-lambda.md`:
   - o texto da resposta chega aos poucos;
   - 20 de 20 perguntas têm rastro completo no Grafana, inclusive a última antes de 15 minutos sem uso;
