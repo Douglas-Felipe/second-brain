@@ -561,10 +561,10 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 ### Task 12: Verificações automáticas no GitHub
 
 **Files:**
-- Create: `.github/workflows/ci.yml`, `.gitleaks.toml`
+- Create: `.github/workflows/ci.yml`. Sem `.gitleaks.toml`: a varredura não teve falso positivo.
 
-- [ ] **Step 1: Criar o fluxo** com ruff, mypy, pytest com Postgres, `tsc`, eslint, Playwright, eval de busca, `terraform validate` (quando `infra/` existir) e gitleaks no histórico completo. Permissão padrão `contents: read`, ações fixadas por SHA, sem segredos.
-- [ ] **Step 2: Conferir a proteção:** em um PR de teste, incluir uma chave falsa com formato reconhecido pelo gitleaks. Esperado: verificação vermelha. Fechar o PR e apagar o ramo.
+- [x] **Step 1: Criar o fluxo** com ruff, mypy, pytest com Postgres, `tsc`, eslint, Playwright, eval de busca, `terraform validate` (entra na Tarefa 13, com `infra/`) e gitleaks no histórico completo. Permissão padrão `contents: read`, ações fixadas por SHA, sem segredos.
+- [x] **Step 2: Conferir a proteção:** em um PR de teste, incluir uma chave falsa com formato reconhecido pelo gitleaks. Esperado: verificação vermelha. Fechar o PR e apagar o ramo.
 - [ ] **Step 3: O usuário ativa** a proteção do ramo `main`, exigindo essas verificações.
 - [ ] **Step 4: Commit** `ci: add quality and secret checks`
 
