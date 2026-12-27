@@ -66,18 +66,37 @@ def test_result_in_both_lists_ranks_first(index, run, embedder):
     vector_only = index("índice outro")
     original = embedder.vector
     embedder.vector = lambda text: original("índice" if text == "postgres" else text)
-    result = run("postgres", min_similarity=0.1)
+    result = run("postgres", mode="hybrid", min_similarity=0.1)
     assert ids(result)[0] == both
     assert set(ids(result)) == {text_only, both, vector_only}
 
 
-def test_other_embedding_model_is_never_compared(index, run, embedder):
+def test_words_are_not_used_while_vectors_work(index, run, embedder):
+    index("postgres postgres")
+    by_meaning = index("índice outro")
+    original = embedder.vector
+    embedder.vector = lambda text: original("índice" if text == "postgres" else text)
+    assert ids(run("postgres", min_similarity=0.1)) == [by_meaning]
+
+
+def test_after_changing_the_model_words_are_the_reserve(index, run, embedder):
     embedder.model = "fake:old"
-    index("felino dorme")
+    entry = index("felino dorme")
     embedder.model = "fake:hash"
-    result = run("felino", mode="vector")
-    assert ids(result) == []
-    assert result.partial is True
+    assert ids(run("felino")) == [entry]
+    assert run("felino").partial is True
+    # Vetores de modelos diferentes nunca são comparados.
+    original = embedder.vector
+    embedder.vector = lambda text: original(text.replace("gato", "felino"))
+    assert ids(run("gato")) == []
+
+
+@pytest.mark.parametrize("mode", ["vector", "text", "hybrid"])
+def test_a_long_entry_does_not_take_every_place(index, run, mode):
+    long_entry = index(("postgres " * 100 + "\n\n") * 30)
+    other = index("anotei outra coisa sobre postgres")
+    found = ids(run("postgres", mode=mode))
+    assert sorted(found) == [long_entry, long_entry, other]
 
 
 def test_period_filter_includes_both_ends(index, run):

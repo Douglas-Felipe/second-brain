@@ -20,7 +20,7 @@ Tempo até o primeiro texto, com 10 perguntas curtas por nível, uma de cada vez
 | `low` | 0,90 s | 1,34 s | 400 |
 | `medium` | 0,97 s | 1,29 s | 441 |
 
-`low` continua como padrão até o eval medir a qualidade. Uma pergunta ao diário faz pelo menos duas chamadas ao modelo e uma busca, então o tempo total será maior.
+`low` foi o padrão até o eval medir a qualidade; a [decisão 0005](0005-answer-latency.md) o trocou por `minimal`. Uma pergunta ao diário faz pelo menos duas chamadas ao modelo e uma busca, então o tempo total será maior.
 
 Depois do ajuste, três execuções completas deram 6/6, 6/6 e 5/6. A falha não teve a causa registrada. Ao repetir o mesmo cenário 12 vezes, 10 terminaram certas e 2 receberam erro 429, então a causa provável é o limite de uso.
 

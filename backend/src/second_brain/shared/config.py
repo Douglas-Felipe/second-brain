@@ -1,6 +1,6 @@
 from decimal import Decimal
 from functools import lru_cache
-from typing import Literal, Self
+from typing import Any, Literal, Self
 from zoneinfo import ZoneInfo
 
 from pydantic import (
@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     static_dir: DirectoryPath | None = None
     app_timezone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
     llm_model: str
-    llm_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max"] = "low"
+    llm_effort: Literal["minimal", "low", "medium", "high", "xhigh", "max"] = "minimal"
     google_cloud_project: str | None = None
     google_credentials_json: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
@@ -90,9 +90,9 @@ class Settings(BaseSettings):
         )
 
 
-def load_settings() -> Settings:
+def load_settings(**overrides: Any) -> Settings:
     try:
-        return Settings()
+        return Settings(**overrides)
     except ValidationError as error:
         problems = [
             ": ".join([*(str(part).upper() for part in item["loc"]), item["msg"]])

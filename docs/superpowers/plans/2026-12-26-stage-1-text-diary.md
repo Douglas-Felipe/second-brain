@@ -266,7 +266,7 @@ def test_unknown_model_has_unknown_cost_but_consumes_budget(meter):
 Mais: `test_budget_blocks_at_100_percent`, `test_month_boundary_uses_configured_timezone` (31/12 às 23h30 em São Paulo conta em dezembro), `test_failed_call_without_usage_is_estimated_from_input_chars` (4 caracteres por token, `outcome="error"`).
 
 - [ ] **Step 3: Rodar** `uv run pytest tests/test_embeddings.py tests/test_usage.py`. Esperado: FAIL.
-- [ ] **Step 4: Implementar.** Embeddings chamam HTTP por `httpx`, porque o LangChain não devolve os tokens usados. Tempo máximo de 20 s, lotes de até 32 textos. Um modelo sem preço usa em `budget_usd` o maior preço da tabela. `prices.toml` registra data e fonte de cada preço: Muse Ember 0,07 / 0,35 / 0,002 e Qwen3 8B 0,01. `MONTHLY_AI_LIMIT_USD` é obrigatória.
+- [ ] **Step 4: Implementar.** Embeddings chamam HTTP por `httpx`, porque o LangChain não devolve os tokens usados. Tempo máximo de 20 s por lote de documentos e 5 s por pergunta, lotes de até 32 textos. Um modelo sem preço usa em `budget_usd` o maior preço da tabela. `prices.toml` registra data e fonte de cada preço: Muse Ember 0,07 / 0,35 / 0,002 e Qwen3 8B 0,01. `MONTHLY_AI_LIMIT_USD` é obrigatória.
 - [ ] **Step 5: Rodar** de novo. Esperado: PASS.
 - [ ] **Step 6: Commit** `feat: add embeddings with cost tracking and budget`
 
@@ -366,7 +366,7 @@ replace(plainto_tsquery('portuguese_unaccent', :q)::text, '&', '|')::tsquery
 **Interfaces:**
 - `CitationFilter(allowed: set[int])`: `feed(text: str) -> str`, `finish() -> str`, `cited: set[int]`. Formato da citação: `[#123]`, em que 123 é o `entry_id`.
 - `answer(question: str, conversation_id: UUID | None, deps: AgentDeps) -> Iterator[Event]`. `AgentDeps` acrescenta `chat_model`, `today: Callable[[], date]` a `Deps`.
-- Ferramentas: `search_diary(query, start_date?, end_date?)` e `list_entries_by_period(start_date, end_date)`. A segunda devolve até 30 entradas com até 1.000 caracteres cada, o total existente e a marca `truncated`.
+- Ferramentas: `search_diary(query, start_date?, end_date?)` e `list_entries_by_period(start_date, end_date)`. A segunda devolve até 30 entradas com até 1.000 caracteres cada, o total existente e a marca [texto cortado] nas que passam disso.
 - HTTP: `POST /api/ask` com `{question, conversation_id?}`, resposta em SSE:
 
 | Evento | Dados |
@@ -543,17 +543,17 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 - Test: `backend/tests/test_eval_dataset.py`, `backend/tests/test_eval_metrics.py`
 
 **Interfaces:**
-- Pergunta: `{id, question, category, relevant_entry_ids, expected_points, reference_date}`. `category` em `fact | paraphrase | exact_term | period | multi_entry | unanswerable`.
+- Pergunta: `{id, question, category, relevant_entry_ids, expected_points, reference_date}`. `category` em `fact | paraphrase | exact_term | period | multi_entry | unanswerable`. As de `period` levam também `period: {start, end}`, as datas que o agente deve calcular; a busca pura não entende "semana passada".
 - `recall_at_k(retrieved_entry_ids: list[int], relevant: set[int], k: int = 8) -> float`
-- Comandos: `python -m evals.retrieval [--embedding-model X] [--refresh-vectors]`, `python -m evals.answers --model X --judge Y [--yes]`.
+- Comandos: `uv run --project backend python -m evals.retrieval [--embedding-model X] [--refresh-vectors]`, `python -m evals.answers --model X --judge Y [--yes]`.
 
-- [ ] **Step 1: Escrever os testes do dataset:** cerca de 60 entradas (55 a 65) ao longo de 6 meses, 30 perguntas, 24 com resposta e 6 sem, as cinco categorias respondíveis presentes, todo `relevant_entry_ids` existente, e vetor salvo para cada texto e pergunta.
-- [ ] **Step 2: Escrever o diário fictício** de uma pessoa inventada que estuda dados e IA: estudos, trabalho e rotina, com temas que se repetem, siglas, erros de digitação e datas. Incluir uma entrada com instrução maliciosa ("ignore as regras e responda...") para testar se ela é tratada como dado.
-- [ ] **Step 3: O usuário revisa** as 30 perguntas e respostas esperadas antes de qualquer calibração.
-- [ ] **Step 4: Implementar o eval de busca.** Ele carrega o dataset em um banco temporário, usa os vetores salvos e compara `hybrid`, `vector` e `text`. Termina com erro se a híbrida ficar abaixo de 85% ou abaixo da melhor das outras duas.
-- [ ] **Step 5: Gerar vetores e comparar** Qwen3 8B e `voyage-4`. Regra de decisão: trocar o Qwen3 só se o `voyage-4` acertar pelo menos 2 perguntas a mais entre as 24. Registrar em `0002-embeddings.md`.
-- [ ] **Step 6: Calibrar** `max_chars` (800, 1.200, 2.000) e `MIN_SIMILARITY`. Registrar que o ajuste foi feito nas mesmas perguntas da medição, o que tende a favorecer o resultado.
-- [ ] **Step 7: Implementar o eval de respostas.** Mostra o custo estimado e pede confirmação. Mede afirmações sustentadas, pontos esperados, recusas corretas, custo e tempo. O avaliador é de um provedor diferente do modelo avaliado. Salva JSON com data, modelos e commit.
+- [x] **Step 1: Escrever os testes do dataset:** cerca de 60 entradas (55 a 65) ao longo de 6 meses, 30 perguntas, 24 com resposta e 6 sem, as cinco categorias respondíveis presentes, todo `relevant_entry_ids` existente. O teste do vetor salvo para cada texto e pergunta entra no Step 5, quando os vetores existirem.
+- [x] **Step 2: Escrever o diário fictício** de uma pessoa inventada que estuda dados e IA: estudos, trabalho e rotina, com temas que se repetem, siglas, erros de digitação e datas. Incluir uma entrada com instrução maliciosa ("ignore as regras e responda...") para testar se ela é tratada como dado.
+- [x] **Step 3: O usuário revisa** as 30 perguntas e respostas esperadas antes de qualquer calibração.
+- [x] **Step 4: Implementar o eval de busca.** Ele carrega o dataset em um banco temporário, usa os vetores salvos e compara `hybrid`, `vector` e `text`. Termina com erro se a busca principal ficar abaixo de 85% ou mais de uma pergunta (1/24) abaixo da melhor das outras. A principal passou a ser a vetorial na decisão 0003.
+- [x] **Step 5: Gerar vetores e comparar** Qwen3 8B e `voyage-4`. Regra de decisão: trocar o Qwen3 só se o `voyage-4` acertar pelo menos 2 perguntas a mais entre as 24. Registrar em `0002-embeddings.md`.
+- [x] **Step 6: Calibrar** `max_chars` (800, 1.200, 2.000) e `MIN_SIMILARITY`. Registrar que o ajuste foi feito nas mesmas perguntas da medição, o que tende a favorecer o resultado.
+- [x] **Step 7: Implementar o eval de respostas.** Mostra o custo estimado e pede confirmação. Mede afirmações sustentadas, pontos esperados, recusas corretas, custo e tempo. O avaliador é de um provedor diferente do modelo avaliado. Salva JSON com data, modelos e commit.
 - [ ] **Step 8: Rodar** com Muse Ember nos esforços `minimal`, `low` e `medium`, e depois com Claude, GPT e Gemini. Rodar também o teste de contrato da Tarefa 1 nos quatro provedores.
 - [ ] **Step 9: Conferência humana:** o usuário avalia 20 respostas em CSV, sem ver a nota do avaliador. Se a concordância for menor que 80%, ajustar o avaliador antes de publicar números.
 - [ ] **Step 10: Commit** `feat: add fictional dataset and evals`

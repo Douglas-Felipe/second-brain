@@ -2,7 +2,6 @@ from typing import Any
 
 from sqlalchemy import (
     ColumnElement,
-    Select,
     Text,
     cast,
     delete,
@@ -44,28 +43,26 @@ class SqlChunkRepository:
         self._session.execute(delete(ChunkRecord).where(ChunkRecord.entry_id == entry_id))
 
     def closest(
-        self, vector: list[float], model: str, min_similarity: float, period: Period, limit: int
+        self,
+        vector: list[float],
+        model: str,
+        min_similarity: float,
+        period: Period,
+        limit: int,
+        per_entry: int,
     ) -> list[int]:
         distance = ChunkRecord.embedding.cosine_distance(vector)
-        ranking = (
-            select(ChunkRecord.id)
-            .where(ChunkRecord.embedding_model == model, distance <= 1 - min_similarity)
-            .order_by(distance, ChunkRecord.id.desc())
-        )
-        return self._first(ranking, period, limit)
+        matches = (ChunkRecord.embedding_model == model) & (distance <= 1 - min_similarity)
+        return self._best(-distance, matches, period, limit, per_entry)
 
-    def matching(self, query: str, period: Period, limit: int) -> list[int]:
+    def matching(self, query: str, period: Period, limit: int, per_entry: int) -> list[int]:
         # Aceita qualquer palavra da pergunta; exigir todas eliminaria quase tudo.
         config: ColumnElement[Any] = literal_column("'portuguese_unaccent'::regconfig")
         all_words = cast(func.plainto_tsquery(config, query), Text)
         any_word = cast(func.replace(all_words, "&", "|"), TSQUERY)
         search: ColumnElement[Any] = literal_column("chunks.search")
-        ranking = (
-            select(ChunkRecord.id)
-            .where(search.op("@@")(any_word))
-            .order_by(func.ts_rank_cd(search, any_word).desc(), ChunkRecord.id.desc())
-        )
-        return self._first(ranking, period, limit)
+        rank = func.ts_rank_cd(search, any_word)
+        return self._best(rank, search.op("@@")(any_word), period, limit, per_entry)
 
     def passages(self, chunk_ids: list[int]) -> list[Passage]:
         rows = self._session.execute(
@@ -86,6 +83,23 @@ class SqlChunkRepository:
         outdated = select(ChunkRecord.entry_id).where(ChunkRecord.embedding_model != model)
         return sorted(self._session.scalars(outdated.distinct()))
 
-    def _first(self, ranking: Select[int], period: Period, limit: int) -> list[int]:
-        in_range = in_period(ranking.join(EntryRecord), period)
-        return list(self._session.scalars(in_range.limit(limit)))
+    def _best(
+        self,
+        score: ColumnElement[Any],
+        matches: ColumnElement[bool],
+        period: Period,
+        limit: int,
+        per_entry: int,
+    ) -> list[int]:
+        """Os trechos com maior nota, com no máximo `per_entry` da mesma anotação."""
+        newest_first = (score.desc(), ChunkRecord.id.desc())
+        place = func.row_number().over(partition_by=ChunkRecord.entry_id, order_by=newest_first)
+        scored = select(ChunkRecord.id, score.label("score"), place.label("place"))
+        found = in_period(scored.join(EntryRecord).where(matches), period).subquery()
+        ranking = (
+            select(found.c.id)
+            .where(found.c.place <= per_entry)
+            .order_by(found.c.score.desc(), found.c.id.desc())
+            .limit(limit)
+        )
+        return list(self._session.scalars(ranking))

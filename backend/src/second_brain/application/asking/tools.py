@@ -28,6 +28,10 @@ def _format(entry_id: int, entry_date: date, text: str) -> str:
     return f'<anotacao cite="[#{entry_id}]" data="{entry_date}">\n{text}\n</anotacao>'
 
 
+def _shorten(text: str) -> str:
+    return text if len(text) <= PERIOD_CHARS else f"{text[:PERIOD_CHARS]}[texto cortado]"
+
+
 class DiaryTools:
     """As ferramentas que o modelo pode chamar. Todas apenas leem."""
 
@@ -89,12 +93,6 @@ class DiaryTools:
         with self._unit_of_work() as work:
             found, total = work.entries.page(period, PERIOD_ENTRIES, 0)
         self._evidence.entry_dates.update({entry.id: entry.entry_date for entry in found})
-        truncated = total > len(found) or any(len(entry.text) > PERIOD_CHARS for entry in found)
-        header = (
-            f'<resultado total="{total}" mostradas="{len(found)}"'
-            f' truncated="{"sim" if truncated else "não"}"/>'
-        )
-        entries = (
-            _format(entry.id, entry.entry_date, entry.text[:PERIOD_CHARS]) for entry in found
-        )
+        header = f'<resultado total="{total}" mostradas="{len(found)}"/>'
+        entries = (_format(entry.id, entry.entry_date, _shorten(entry.text)) for entry in found)
         return "\n".join([header, *entries])

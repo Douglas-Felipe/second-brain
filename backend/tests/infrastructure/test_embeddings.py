@@ -52,6 +52,28 @@ def test_only_query_receives_instruction(recorder, sent):
     assert sent[0]["url"] == "https://api.deepinfra.com/v1/openai/embeddings"
 
 
+def test_query_waits_less_than_documents():
+    limits = []
+
+    def handler(request):
+        limits.append(request.extensions["timeout"]["read"])
+        return reply([[1.0] * 1024])
+
+    qwen = make(QWEN, handler)
+    qwen.embed_query("pergunta")
+    qwen.embed_documents(["texto"])
+    assert limits == [5, 20]
+
+
+def test_slow_query_becomes_embedding_error():
+    def handler(request):
+        raise httpx.ReadTimeout("texto-secreto")
+
+    with pytest.raises(EmbeddingError) as error:
+        make(QWEN, handler).embed_query("pergunta")
+    assert "texto-secreto" not in str(error.value)
+
+
 def test_voyage_sends_input_type(recorder, sent):
     voyage = make("voyage:voyage-4", recorder)
     voyage.embed_query("pergunta")

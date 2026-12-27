@@ -14,6 +14,39 @@ input = 2.00
 output = 10.00
 cached = 0.10
 
+# Até 100 mil tokens de entrada; acima disso, custa 5 vezes mais.
+["anthropic:claude-haiku-5-5"]
+input = 0.10
+output = 0.50
+cached = 0.01
+
+# https://developers.openai.com/api/docs/pricing (até 272 mil tokens de entrada)
+["openai:gpt-6.2-sol"]
+input = 2.00
+output = 10.00
+cached = 0.10
+
+["openai:gpt-6.1-terra"]
+input = 1.00
+output = 5.00
+cached = 0.05
+
+["openai:gpt-6-luna"]
+input = 0.10
+output = 0.50
+cached = 0.01
+
+# https://ai.google.dev/gemini-api/docs/pricing (plano pago)
+["google_genai:gemini-4-hydrogen"]
+input = 1.50
+output = 7.50
+cached = 0.075
+
+["google_genai:gemini-3.5-flash-lite"]
+input = 0.30
+output = 2.50
+cached = 0.03
+
 # https://deepinfra.com/Qwen/Qwen3-Embedding-8B
 ["deepinfra:Qwen/Qwen3-Embedding-8B"]
 input = 0.01

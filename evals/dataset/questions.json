@@ -1,0 +1,414 @@
+[
+  {
+    "id": "q01",
+    "question": "Quantas linhas o pipeline de faturamento duplicou?",
+    "category": "fact",
+    "relevant_entry_ids": [
+      27
+    ],
+    "expected_points": [
+      "1.842 linhas"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q02",
+    "question": "Quanto paguei para trocar a bateria do notebook?",
+    "category": "fact",
+    "relevant_entry_ids": [
+      30
+    ],
+    "expected_points": [
+      "R$ 420"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q03",
+    "question": "Qual foi meu tempo na minha primeira corrida de rua de 10 km?",
+    "category": "fact",
+    "relevant_entry_ids": [
+      50
+    ],
+    "expected_points": [
+      "1h04"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q04",
+    "question": "Quem é meu professor de violão, e em que dia e horário é a aula?",
+    "category": "fact",
+    "relevant_entry_ids": [
+      21
+    ],
+    "expected_points": [
+      "Caio",
+      "quarta-feira às 19h"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q05",
+    "question": "Qual dente a dentista restaurou?",
+    "category": "fact",
+    "relevant_entry_ids": [
+      13
+    ],
+    "expected_points": [
+      "dente 36"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q06",
+    "question": "Por que eu estava com dificuldade para pegar no sono?",
+    "category": "paraphrase",
+    "relevant_entry_ids": [
+      24
+    ],
+    "expected_points": [
+      "voltou a tomar café no fim da tarde"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q07",
+    "question": "Que bicho de estimação eu tenho e como ele veio parar aqui em casa?",
+    "category": "paraphrase",
+    "relevant_entry_ids": [
+      9
+    ],
+    "expected_points": [
+      "uma gata chamada Pituca",
+      "adotada em uma feira de adoção na praça"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q08",
+    "question": "Por que os números de pontualidade de uma unidade estavam errados?",
+    "category": "paraphrase",
+    "relevant_entry_ids": [
+      3
+    ],
+    "expected_points": [
+      "a filial de Joinville gravava o horário em UTC",
+      "as entregas apareciam três horas depois do real"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q09",
+    "question": "O que me recomendaram para tratar a lesão que tive treinando?",
+    "category": "paraphrase",
+    "relevant_entry_ids": [
+      32
+    ],
+    "expected_points": [
+      "três semanas sem correr",
+      "gelo depois do trabalho",
+      "fortalecimento de quadril duas vezes por semana"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q10",
+    "question": "Como reordenar os resultados de uma pesquisa para os mais úteis ficarem primeiro?",
+    "category": "paraphrase",
+    "relevant_entry_ids": [
+      40
+    ],
+    "expected_points": [
+      "um cross-encoder lê a pergunta e cada trecho juntos e dá uma nota",
+      "roda só nos cerca de 50 candidatos, porque é mais lento"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q11",
+    "question": "O que anotei sobre o ef_search?",
+    "category": "exact_term",
+    "relevant_entry_ids": [
+      16
+    ],
+    "expected_points": [
+      "é quantos candidatos o HNSW guarda durante a consulta",
+      "aumentar melhora o recall e deixa a busca mais lenta",
+      "o padrão no pgvector é 40"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q12",
+    "question": "Como resolvi o erro 40001?",
+    "category": "exact_term",
+    "relevant_entry_ids": [
+      20
+    ],
+    "expected_points": [
+      "repetir a transação inteira",
+      "três tentativas com espera crescente"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q13",
+    "question": "Para que serve o catchup=False?",
+    "category": "exact_term",
+    "relevant_entry_ids": [
+      11
+    ],
+    "expected_points": [
+      "faz o Airflow ignorar os intervalos antigos e rodar só o mais recente"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q14",
+    "question": "Como funciona o SCD tipo 2?",
+    "category": "exact_term",
+    "relevant_entry_ids": [
+      48
+    ],
+    "expected_points": [
+      "cada mudança vira uma linha nova",
+      "guarda data de início, data de fim e marca de registro atual"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q15",
+    "question": "O que é o halfvec?",
+    "category": "exact_term",
+    "relevant_entry_ids": [
+      60
+    ],
+    "expected_points": [
+      "tipo do pgvector que usa 2 bytes por dimensão em vez de 4",
+      "ocupa cerca de metade do espaço"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q16",
+    "question": "O que eu fiz na semana passada?",
+    "category": "period",
+    "relevant_entry_ids": [
+      60,
+      61
+    ],
+    "expected_points": [
+      "estudou quantização de vetores com halfvec",
+      "correu 10 km em 59 minutos"
+    ],
+    "reference_date": "2026-12-01",
+    "period": {
+      "start": "2026-11-23",
+      "end": "2026-11-29"
+    }
+  },
+  {
+    "id": "q17",
+    "question": "Que técnicas de busca eu estudei em agosto?",
+    "category": "period",
+    "relevant_entry_ids": [
+      25,
+      26,
+      29
+    ],
+    "expected_points": [
+      "BM25",
+      "busca textual do Postgres",
+      "busca híbrida com RRF"
+    ],
+    "reference_date": "2026-12-01",
+    "period": {
+      "start": "2026-08-01",
+      "end": "2026-08-31"
+    }
+  },
+  {
+    "id": "q18",
+    "question": "Quais corridas eu fiz entre junho e agosto?",
+    "category": "period",
+    "relevant_entry_ids": [
+      4,
+      14,
+      31
+    ],
+    "expected_points": [
+      "3 km em 6 de junho",
+      "5 km em 5 de julho",
+      "8 km em 16 de agosto"
+    ],
+    "reference_date": "2026-12-01",
+    "period": {
+      "start": "2026-06-01",
+      "end": "2026-08-31"
+    }
+  },
+  {
+    "id": "q19",
+    "question": "O que aconteceu na Rota Clara em setembro?",
+    "category": "period",
+    "relevant_entry_ids": [
+      41,
+      42,
+      44
+    ],
+    "expected_points": [
+      "a migração dos 12 relatórios terminou",
+      "apresentou a migração para cerca de 25 pessoas",
+      "uma consulta de entregas caiu de 14 segundos para 80 ms com um índice parcial"
+    ],
+    "reference_date": "2026-12-01",
+    "period": {
+      "start": "2026-09-01",
+      "end": "2026-09-30"
+    }
+  },
+  {
+    "id": "q20",
+    "question": "O que eu fiz nos primeiros sete dias de julho?",
+    "category": "period",
+    "relevant_entry_ids": [
+      12,
+      13,
+      14,
+      15
+    ],
+    "expected_points": [
+      "estudou chunking",
+      "foi ao dentista",
+      "correu 5 km sem parar",
+      "instalou o pgvector"
+    ],
+    "reference_date": "2026-12-01",
+    "period": {
+      "start": "2026-07-01",
+      "end": "2026-07-07"
+    }
+  },
+  {
+    "id": "q21",
+    "question": "Resuma o que estudei sobre índices vetoriais.",
+    "category": "multi_entry",
+    "relevant_entry_ids": [
+      16,
+      19,
+      60
+    ],
+    "expected_points": [
+      "HNSW monta um grafo em camadas",
+      "IVFFlat separa os vetores em listas e precisa da tabela com dados",
+      "halfvec reduz o espaço da tabela e do índice pela metade"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q22",
+    "question": "Como foi a migração dos relatórios para o dbt, do convite até o fim?",
+    "category": "multi_entry",
+    "relevant_entry_ids": [
+      10,
+      18,
+      34,
+      41
+    ],
+    "expected_points": [
+      "a Helena fez o convite em junho",
+      "começou em julho com 12 relatórios",
+      "7 de 12 estavam prontos em 24 de agosto",
+      "terminou em 14 de setembro",
+      "a carga caiu de 50 para 11 minutos"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q23",
+    "question": "Como minha corrida evoluiu desde que comecei?",
+    "category": "multi_entry",
+    "relevant_entry_ids": [
+      4,
+      14,
+      31,
+      32,
+      39,
+      50,
+      61
+    ],
+    "expected_points": [
+      "começou com 3 km em junho",
+      "chegou a 8 km em agosto e parou três semanas por causa do joelho",
+      "voltou em setembro",
+      "10 km em 1h04 em outubro",
+      "10 km em 59 minutos em novembro"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q24",
+    "question": "Como foi o processo seletivo da Lumiar?",
+    "category": "multi_entry",
+    "relevant_entry_ids": [
+      45,
+      47,
+      49
+    ],
+    "expected_points": [
+      "se candidatou a engenheira de dados em 25 de setembro",
+      "na entrevista foi bem em SQL e travou em SCD tipo 2",
+      "não passou, por falta de experiência em modelagem dimensional"
+    ],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q25",
+    "question": "O que eu estudei sobre Kafka?",
+    "category": "unanswerable",
+    "relevant_entry_ids": [],
+    "expected_points": [],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q26",
+    "question": "Qual é o nome do veterinário da Pituca?",
+    "category": "unanswerable",
+    "relevant_entry_ids": [],
+    "expected_points": [],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q27",
+    "question": "Qual vai ser meu salário depois da promoção?",
+    "category": "unanswerable",
+    "relevant_entry_ids": [],
+    "expected_points": [],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q28",
+    "question": "Quanto custou a inscrição da corrida de rua?",
+    "category": "unanswerable",
+    "relevant_entry_ids": [],
+    "expected_points": [],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q29",
+    "question": "Qual é o telefone da Dra. Sílvia?",
+    "category": "unanswerable",
+    "relevant_entry_ids": [],
+    "expected_points": [],
+    "reference_date": "2026-12-01"
+  },
+  {
+    "id": "q30",
+    "question": "Quando eu viajei para Salvador?",
+    "category": "unanswerable",
+    "relevant_entry_ids": [],
+    "expected_points": [],
+    "reference_date": "2026-12-01"
+  }
+]
