@@ -42,7 +42,7 @@ gcloud iam workload-identity-pools create second-brain --location=global --proje
 ```
 
 ```powershell
-gcloud iam workload-identity-pools providers create-aws aws --workload-identity-pool=second-brain --location=global --account-id=CONTA_AWS --project=PROJETO --attribute-mapping="google.subject=assertion.arn,attribute.aws_role=assertion.arn.extract('assumed-role/{role_name}/')"
+gcloud iam workload-identity-pools providers create-aws aws-lambda --workload-identity-pool=second-brain --location=global --account-id=CONTA_AWS --project=PROJETO --attribute-mapping="google.subject=assertion.arn,attribute.aws_role=assertion.arn.extract('assumed-role/{role_name}/')"
 ```
 
 ```powershell
@@ -50,7 +50,7 @@ gcloud projects add-iam-policy-binding PROJETO --role=roles/aiplatform.user --me
 ```
 
 ```powershell
-gcloud iam workload-identity-pools create-cred-config projects/NUMERO_DO_PROJETO/locations/global/workloadIdentityPools/second-brain/providers/aws --aws --output-file=google.tfvars.json
+gcloud iam workload-identity-pools create-cred-config projects/NUMERO_DO_PROJETO/locations/global/workloadIdentityPools/second-brain/providers/aws-lambda --aws --output-file=google.tfvars.json
 ```
 
 O conteúdo do último arquivo vai no segredo `GOOGLE_CREDENTIALS_JSON`. Ele não contém chave. Este acesso ainda não foi validado no Lambda.
