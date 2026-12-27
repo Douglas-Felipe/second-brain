@@ -13,6 +13,8 @@ O repositório é público, e os registros dos fluxos também. Nenhum valor secr
 
 Com o Terraform e a AWS CLI instalados e a sessão aberta (`aws login`), dentro de `infra/bootstrap`:
 
+Na primeira vez, o bucket do estado ainda não existe. Renomeie `backend.tf` para `backend.tf.off` e rode:
+
 ```powershell
 terraform init
 ```
@@ -21,7 +23,13 @@ terraform init
 terraform apply -var budget_email=SEU_EMAIL
 ```
 
-O estado desta parte fica só na pasta, fora do Git. Guarde uma cópia do `terraform.tfstate`. Ele contém o seu e-mail e o número da conta, mas nenhuma chave.
+Depois, volte o nome para `backend.tf` e mova o estado para o bucket, respondendo `yes`:
+
+```powershell
+terraform init -migrate-state -backend-config="bucket=second-brain-state-CONTA_AWS"
+```
+
+Em outro computador, basta o último comando, sem `-migrate-state`. O estado contém o seu e-mail e o número da conta, mas nenhuma chave.
 
 Um fork precisa trocar `github_subject`. O valor vem de `gh api repos/DONO/REPOSITORIO/actions/oidc/customization/sub`.
 
