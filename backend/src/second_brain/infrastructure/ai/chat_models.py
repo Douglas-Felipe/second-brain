@@ -11,6 +11,9 @@ from langchain_openai import ChatOpenAI
 from second_brain.shared.config import Settings
 
 MAX_OUTPUT_TOKENS = 8192
+# Espera máxima sem receber nada. Com uma nova tentativa, cabe nos 120 s do Lambda.
+TIMEOUT_SECONDS = 30
+MAX_RETRIES = 1
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
 
 
@@ -41,7 +44,9 @@ def build_chat_model(spec: str, settings: Settings) -> BaseChatModel:
     provider, _, name = spec.partition(":")
     if provider == "vertex_meta":
         return _vertex_meta_model(name, settings)
-    model: BaseChatModel = init_chat_model(spec, max_tokens=MAX_OUTPUT_TOKENS)
+    model: BaseChatModel = init_chat_model(
+        spec, max_tokens=MAX_OUTPUT_TOKENS, timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES
+    )
     return model
 
 
@@ -61,4 +66,6 @@ def _vertex_meta_model(name: str, settings: Settings) -> BaseChatModel:
         reasoning={"effort": settings.llm_effort},
         max_completion_tokens=MAX_OUTPUT_TOKENS,
         stream_usage=True,
+        timeout=TIMEOUT_SECONDS,
+        max_retries=MAX_RETRIES,
     )

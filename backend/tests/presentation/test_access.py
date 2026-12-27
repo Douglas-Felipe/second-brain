@@ -1,5 +1,6 @@
 import json
-from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import PASSWORD
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 from routes import api_requests
 from sqlalchemy import text
 
+from second_brain.application.access import WINDOW
 from second_brain.presentation.http.dependencies import client_ip
 
 PUBLIC = {"/api/login", "/api/logout", "/api/session"}
@@ -54,6 +56,19 @@ def test_sixth_attempt_is_blocked_even_with_right_password(anonymous):
     response = login(anonymous)
     assert response.status_code == 429
     assert "15 minutos" in response.json()["message"]
+
+
+def test_simultaneous_attempts_are_counted_one_at_a_time(unit_of_work):
+    with ThreadPoolExecutor(1) as pool, unit_of_work() as second:
+        # Conecta antes, para que a espera medida seja só a da trava.
+        second.usage.totals_since(datetime.now(UTC))
+        with unit_of_work() as first:
+            first.login_attempts.lock_and_count_recent("ip", WINDOW)
+            count = pool.submit(second.login_attempts.lock_and_count_recent, "ip", WINDOW)
+            with pytest.raises(TimeoutError):
+                count.result(timeout=0.5)
+            first.login_attempts.add("ip")
+        assert count.result(timeout=5) == 1
 
 
 def test_block_expires(anonymous, session_factory):
@@ -105,3 +120,18 @@ def test_client_ip_ignores_forged_headers(monkeypatch):
     monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "api")
     assert client_ip(FakeRequest(headers)) == "203.0.113.7"
     assert client_ip(FakeRequest({"x-forwarded-for": "1.1.1.1"})) == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:bbbb::9", "2001:db8:1:2::/64"),
+        ("2001:db8:1:3::1", "2001:db8:1:3::/64"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+    ],
+)
+def test_ipv6_addresses_of_one_network_count_as_one_visitor(monkeypatch, address, expected):
+    monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "api")
+    context = json.dumps({"http": {"sourceIp": address}})
+    assert client_ip(FakeRequest({"x-amzn-request-context": context})) == expected

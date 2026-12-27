@@ -34,21 +34,28 @@ def test_vertex_model_uses_stateless_responses_api(vertex_settings):
     assert payload["include"] == ["reasoning.encrypted_content"]
     assert "input" in payload
     assert "temperature" not in payload
+    assert (model.request_timeout, model.max_retries) == (30, 1)
 
 
 @pytest.mark.parametrize(
-    ("spec", "variable", "class_name"),
+    ("spec", "variable", "class_name", "timeout"),
     [
-        ("anthropic:claude-sonnet-5-6", "ANTHROPIC_API_KEY", "ChatAnthropic"),
-        ("openai:any-model", "OPENAI_API_KEY", "ChatOpenAI"),
-        ("google_genai:any-model", "GOOGLE_API_KEY", "ChatGoogleGenerativeAI"),
+        (
+            "anthropic:claude-sonnet-5-6",
+            "ANTHROPIC_API_KEY",
+            "ChatAnthropic",
+            "default_request_timeout",
+        ),
+        ("openai:any-model", "OPENAI_API_KEY", "ChatOpenAI", "request_timeout"),
+        ("google_genai:any-model", "GOOGLE_API_KEY", "ChatGoogleGenerativeAI", "timeout"),
     ],
 )
-def test_other_providers_only_need_configuration(monkeypatch, spec, variable, class_name):
+def test_other_providers_only_need_configuration(monkeypatch, spec, variable, class_name, timeout):
     monkeypatch.setenv("LLM_MODEL", spec)
     monkeypatch.setenv(variable, "chave-de-teste")
     model = chat_models.build_chat_model(spec, load_settings())
     assert type(model).__name__ == class_name
+    assert (getattr(model, timeout), model.max_retries) == (30, 1)
 
 
 def test_google_token_is_refreshed_only_when_invalid(monkeypatch, vertex_settings):

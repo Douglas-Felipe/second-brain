@@ -25,7 +25,7 @@ class LoginService:
     def log_in(self, password: str, ip: str) -> None:
         ip_hash = self._pseudonym(ip)
         with self._unit_of_work() as work:
-            if work.login_attempts.count_recent(ip_hash, WINDOW) >= MAX_FAILURES:
+            if work.login_attempts.lock_and_count_recent(ip_hash, WINDOW) >= MAX_FAILURES:
                 raise TooManyAttempts
             # Registra antes de conferir, para que tentativas simultâneas também contem.
             work.login_attempts.add(ip_hash)

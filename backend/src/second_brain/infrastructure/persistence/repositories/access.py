@@ -10,7 +10,9 @@ class SqlLoginAttemptRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def count_recent(self, ip_hash: str, window: timedelta) -> int:
+    def lock_and_count_recent(self, ip_hash: str, window: timedelta) -> int:
+        # Uma contagem por vez, para que tentativas simultâneas não passem do limite.
+        self._session.execute(text("LOCK TABLE login_attempts IN EXCLUSIVE MODE"))
         recent = select(func.count()).where(
             LoginAttemptRecord.ip_hash == ip_hash,
             LoginAttemptRecord.created_at > func.now() - window,
