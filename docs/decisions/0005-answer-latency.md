@@ -82,8 +82,20 @@ Dois ajustes saíram daqui:
 - A conexão fica aberta por até 5 minutos sem uso, em vez de 5 segundos.
 - A busca espera no máximo 5 s pelo vetor, em vez de 20 s. Depois disso, a busca por palavras responde, com aviso de resultado parcial. Neste teste, seriam 3 de 60 buscas. A reserva encontra menos anotações, como mostra a [decisão 0003](0003-vector-search.md).
 
+## DeepInfra: nível de prioridade
+
+Mais 60 buscas fictícias na mesma noite, em 30 pares com ordem sorteada, na mesma conexão. A primeira busca, que abriu a conexão, ficou fora da tabela.
+
+| | Comum (30) | Prioridade (29) |
+|---|---|---|
+| Mediana | 0,24 s | 0,24 s |
+| Acima de 2 s | 3 | 1 |
+| Pior | 4,2 s | 4,7 s |
+
+- A prioridade não muda o tempo típico e não elimina os picos. Três contra um é pouco para dizer que ela os reduz, e a resposta não informa o nível usado. Ela continua desligada.
+- A DeepInfra manteve a conexão aberta depois de pausas de 15 e 30 s. Pausas maiores não foram testadas.
+
 ## A medir
 
-- O ganho real de manter a conexão aberta: a DeepInfra também pode fechá-la do lado dela.
-- O nível de prioridade da DeepInfra e, se não bastar, [outro provedor do mesmo modelo](../model-prices.md#onde-hospedar-o-qwen3-embedding-8b).
+- Se os picos continuarem incomodando, [outro provedor do mesmo modelo](../model-prices.md#onde-hospedar-o-qwen3-embedding-8b).
 - O tempo na AWS, onde a distância até os provedores é outra.
