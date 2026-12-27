@@ -15,4 +15,6 @@ playwright-report/
 evals/private/
 backups/
 *.tfstate*
+*.tfvars*
+*.tfplan
 .terraform/

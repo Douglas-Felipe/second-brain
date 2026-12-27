@@ -575,14 +575,14 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 ### Task 13: Infraestrutura e primeiro deploy
 
 **Files:**
-- Create: `infra/bootstrap/`, `infra/app/`, `infra/README.md`, `.github/workflows/deploy.yml`, `docs/decisions/0003-aws-lambda.md`
+- Create: `infra/bootstrap/`, `infra/app/`, `infra/README.md`, `.github/workflows/deploy.yml`, `docs/decisions/0006-aws-lambda.md`
 - Modify: `Dockerfile`
 
 **Interfaces:**
 - Dois ambientes, `diary` e `demo`, com estado, banco, chaves e cota separados.
 - `infra/bootstrap`: bucket do estado (privado, criptografado, com versões) e papel OIDC do GitHub limitado ao repositório e aos dois ambientes.
 
-- [ ] **Step 1: Escrever o Terraform**
+- [x] **Step 1: Escrever o Terraform**
 
 | Recurso | Configuração |
 |---|---|
@@ -597,14 +597,14 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 
 - [ ] **Step 2: Conferir a cota de concorrência** da conta. Contas novas podem ter limite baixo demais para reservar execuções. Se for o caso, pedir aumento e, até lá, usar o limite da própria conta.
 - [ ] **Step 3: Configurar o acesso ao Google** com Workload Identity Federation para o papel do Lambda, limitado a esse papel. `GOOGLE_CREDENTIALS_JSON` leva a configuração, que não contém chave. Se não funcionar no Lambda, parar e consultar o usuário antes de usar uma chave fixa.
-- [ ] **Step 4: Criar o fluxo de deploy:** manual, só a partir de `main`, com aprovação no ambiente `diary`. Ordem: imagem, migrações, Lambdas, teste de `/healthz`.
+- [x] **Step 4: Criar o fluxo de deploy:** manual, só a partir de `main`, com aprovação no ambiente `diary`. Mostra o que mudaria e só aplica se pedido. Ordem: imagem, migrações, Lambdas, teste de `/healthz`.
 - [ ] **Step 5: Publicar o ambiente `demo`** depois do ok do usuário sobre o `terraform plan`.
-- [ ] **Step 6: Validar na AWS**, registrando evidências em `0003-aws-lambda.md`:
+- [ ] **Step 6: Validar na AWS**, registrando evidências em `0006-aws-lambda.md`:
   - o texto da resposta chega aos poucos;
   - 20 de 20 perguntas têm rastro completo no Grafana, inclusive a última antes de 15 minutos sem uso;
   - uma falha provocada volta à fila, e só ela;
   - o IP recebido é o real, mesmo enviando cabeçalhos falsos;
-  - `POST /events` no endereço público devolve 404;
+  - `POST /events` no endereço público é recusado (404 ou 405);
   - tempos do RNF01 ao RNF03, incluindo a primeira chamada após ficar parada.
 - [ ] **Step 7: Publicar painéis e alertas** no Grafana Cloud e conferir um alerta recebido.
 - [ ] **Step 8: Commit** `feat: deploy to AWS Lambda`
