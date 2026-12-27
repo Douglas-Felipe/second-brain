@@ -85,5 +85,5 @@ Dois ajustes saíram daqui:
 ## A medir
 
 - O ganho real de manter a conexão aberta: a DeepInfra também pode fechá-la do lado dela.
-- O mesmo modelo em outro provedor, e a DeepInfra em outros horários.
+- O nível de prioridade da DeepInfra e, se não bastar, [outro provedor do mesmo modelo](../model-prices.md#onde-hospedar-o-qwen3-embedding-8b).
 - O tempo na AWS, onde a distância até os provedores é outra.
