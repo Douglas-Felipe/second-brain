@@ -1,0 +1,123 @@
+name: Publicar
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Ambiente
+        type: choice
+        options: [demo, diary]
+      apply:
+        description: Aplicar as mudanças. Desmarcado, só mostra o que mudaria.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  deploy:
+    name: ${{ inputs.apply && 'Publicar' || 'Simular' }} ${{ inputs.environment }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    defaults:
+      run:
+        working-directory: infra/app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
+          mask-aws-account-id: true
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Preparar variáveis
+        env:
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_EFFORT: ${{ vars.LLM_EFFORT }}
+          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+          MONTHLY_AI_LIMIT_USD: ${{ vars.MONTHLY_AI_LIMIT_USD }}
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          DEMO_DAILY_PER_VISITOR: ${{ vars.DEMO_DAILY_PER_VISITOR }}
+          DEMO_DAILY_TOTAL: ${{ vars.DEMO_DAILY_TOTAL }}
+          DEMO_MODE: ${{ inputs.environment == 'demo' }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GOOGLE_CLOUD_PROJECT: ${{ secrets.GOOGLE_CLOUD_PROJECT }}
+          GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          DEEPINFRA_API_KEY: ${{ secrets.DEEPINFRA_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+          APP_PASSWORD_HASH: ${{ secrets.APP_PASSWORD_HASH }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          jq -n '{
+            alert_email: $ENV.ALERT_EMAIL,
+            settings: ($ENV | {LLM_MODEL, LLM_EFFORT, EMBEDDING_MODEL, MONTHLY_AI_LIMIT_USD,
+              OTEL_EXPORTER_OTLP_ENDPOINT, DEMO_DAILY_PER_VISITOR, DEMO_DAILY_TOTAL, DEMO_MODE}),
+            secrets: ($ENV | {DATABASE_URL, GOOGLE_CLOUD_PROJECT, GOOGLE_CREDENTIALS_JSON,
+              ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, DEEPINFRA_API_KEY, VOYAGE_API_KEY,
+              APP_PASSWORD_HASH, SESSION_SECRET, OTEL_EXPORTER_OTLP_HEADERS})
+          }' > deploy.auto.tfvars.json
+          {
+            echo "TF_VAR_environment=${{ inputs.environment }}"
+            echo "TF_VAR_region=$AWS_REGION"
+            echo "TF_VAR_image_tag=$GITHUB_SHA"
+          } >> "$GITHUB_ENV"
+
+      - name: Conferir o que muda
+        env:
+          STATE_BUCKET: ${{ secrets.STATE_BUCKET }}
+        run: |
+          terraform init -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" \
+            -backend-config="key=${{ inputs.environment }}/terraform.tfstate" -backend-config="region=$AWS_REGION"
+          terraform plan -out=deploy.tfplan
+
+      - name: Publicar a imagem
+        if: inputs.apply
+        working-directory: .
+        run: |
+          registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
+          echo "IMAGE=$registry/second-brain:$GITHUB_SHA" >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          # As etiquetas não podem ser regravadas: outro ambiente pode já ter enviado esta imagem.
+          if docker pull --quiet "$registry/second-brain:$GITHUB_SHA"; then exit 0; fi
+          docker build --provenance=false --tag "$registry/second-brain:$GITHUB_SHA" .
+          docker push --quiet "$registry/second-brain:$GITHUB_SHA"
+
+      - name: Atualizar o banco
+        if: inputs.apply
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: docker run --rm --env DATABASE_URL "$IMAGE" alembic upgrade head
+
+      - name: Aplicar
+        if: inputs.apply
+        run: terraform apply deploy.tfplan
+
+      - name: Conferir se a aplicação responde
+        if: inputs.apply
+        run: |
+          url="$(terraform output -raw url)"
+          echo "::add-mask::$url"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 30 "${url}healthz"
