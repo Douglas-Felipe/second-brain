@@ -26,6 +26,19 @@
         "type": "datasource",
         "query": "loki",
         "hide": 0
+      },
+      {
+        "name": "service",
+        "label": "Ambiente",
+        "type": "custom",
+        "query": "second-brain-demo,second-brain-diary,second-brain",
+        "includeAll": true,
+        "allValue": "second-brain.*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "hide": 0
       }
     ]
   },
@@ -344,7 +357,7 @@
             "uid": "${loki}"
           },
           "queryType": "range",
-          "expr": "{service_name=\"second-brain\"} != `llm_call`"
+          "expr": "{service_name=~\"$service\"} != `llm_call`"
         }
       ],
       "fieldConfig": {

@@ -26,6 +26,19 @@
         "type": "datasource",
         "query": "tempo",
         "hide": 0
+      },
+      {
+        "name": "service",
+        "label": "Ambiente",
+        "type": "custom",
+        "query": "second-brain-demo,second-brain-diary,second-brain",
+        "includeAll": true,
+        "allValue": "second-brain.*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "hide": 0
       }
     ]
   },
@@ -292,7 +305,7 @@
           },
           "queryType": "traceql",
           "tableType": "traces",
-          "query": "{ resource.service.name = \"second-brain\" } | quantile_over_time(duration, 0.5, 0.95) by (name)",
+          "query": "{ resource.service.name =~ \"$service\" } | quantile_over_time(duration, 0.5, 0.95) by (name)",
           "metricsQueryType": "instant"
         }
       ],

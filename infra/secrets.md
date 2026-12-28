@@ -83,6 +83,8 @@ Pode ficar para depois da primeira publicação. Em [grafana.com](https://grafan
 - `OTEL_EXPORTER_OTLP_ENDPOINT`: o endereço mostrado, terminado em `/otlp`.
 - `OTEL_EXPORTER_OTLP_HEADERS`: o valor mostrado, no formato `Authorization=Basic%20...`. Se vier com um espaço depois de `Basic`, troque-o por `%20`.
 
+Os painéis e alertas estão no [passo 6 do README](README.md#6-grafana-cloud).
+
 ## Variáveis
 
 | Nome | Valor sugerido |

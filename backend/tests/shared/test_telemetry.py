@@ -6,6 +6,7 @@ from pathlib import Path
 
 import psycopg
 import pytest
+import yaml
 from fakes import scripted, search_call
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -220,4 +221,27 @@ def test_dashboards_and_alerts_are_valid():
     assert [path.stem for path in dashboards] == ["health", "performance", "spending"]
     for path in dashboards:
         # Atualizar sozinho manteria o banco acordado e gastaria a cota gratuita.
-        assert json.loads(path.read_text(encoding="utf-8"))["refresh"] == ""
+        content = path.read_text(encoding="utf-8")
+        assert json.loads(content)["refresh"] == ""
+        # Na AWS, o nome do serviço inclui o ambiente.
+        assert 'second-brain\\"' not in content
+
+
+def test_cloud_alerts_match_the_local_ones():
+    def rules(path):
+        content = Path("../observability", path).read_text(encoding="utf-8")
+        return yaml.safe_load(content)["groups"][0]["rules"]
+
+    local = {}
+    for rule in rules("alerts.yaml"):
+        query, threshold = (step["model"] for step in rule["data"])
+        limit = threshold["conditions"][0]["evaluator"]["params"][0]
+        local[rule["title"]] = (query["expr"], limit, rule["annotations"])
+    cloud = {}
+    for rule in rules("cloud/alerts.yaml"):
+        expression, limit = rule["expr"].rsplit(" > ", 1)
+        if " and " in expression:
+            expression = expression.removeprefix("(").removesuffix(")")
+        cloud[rule["alert"]] = (expression, float(limit), rule["annotations"])
+    assert cloud == local
+    assert all('service_name=~"second-brain.*"' in expression for expression, *_ in local.values())

@@ -73,6 +73,27 @@ O que preencher em cada um e onde conseguir está em [secrets.md](secrets.md). N
 
 Em **Actions → Publicar**, rode primeiro com **Aplicar** desmarcado e leia o que mudaria. Depois, rode de novo com **Aplicar** marcado. Na primeira vez, confirme a assinatura dos avisos no e-mail recebido.
 
+## 6. Grafana Cloud
+
+Opcional. Primeiro, preencha os dois valores de [secrets.md](secrets.md#grafana-cloud) e publique. A partir daí, rastros e registros chegam sozinhos, sem texto do diário.
+
+**Banco, para os gráficos de custo e uso.** No **SQL Editor** da Neon, no projeto do ambiente:
+
+1. Rode o conteúdo de [grafana_reader.sql](../observability/grafana_reader.sql). Ele cria um usuário que só lê números e estados.
+2. Defina uma senha longa, só para esse usuário. Ela fica no histórico do editor:
+
+   ```sql
+   ALTER ROLE grafana_reader PASSWORD 'SENHA_LONGA';
+   ```
+
+3. No Grafana, em **Connections → Data sources**, adicione um **PostgreSQL** com um nome como `Postgres demo`. Use o servidor da Neon sem `-pooler` e com a porta `:5432`, o nome do banco, o usuário `grafana_reader`, a senha e **TLS/SSL Mode** em `require`.
+
+**Painéis.** Em **Dashboards → New → Import**, envie os três arquivos de [observability/dashboards](../observability/dashboards). No topo de cada um, escolha as fontes de dados e o ambiente. Em **Gastos**, ajuste o limite mensal para o valor de `MONTHLY_AI_LIMIT_USD`.
+
+**Alertas.** Em **Alerting → Alert rules → More**, importe [cloud/alerts.yaml](../observability/cloud/alerts.yaml) como arquivo YAML do Prometheus e escolha a fonte de registros (Loki) como origem. Depois, confira em **Contact points** se o e-mail de destino é o seu e envie um teste.
+
+Os painéis não se atualizam sozinhos, para não manter o banco da Neon acordado. Os alertas leem só o Loki.
+
 ## Limites conhecidos
 
 - **O orçamento só avisa.** A AWS não interrompe os serviços ao passar de US$ 5.
