@@ -73,6 +73,7 @@ def build_services(
                 MeteredChat(chat_model, settings.llm_model, meter),
                 settings.app_timezone.key,
                 today=lambda: datetime.now(settings.app_timezone).date(),
+                demo=settings.demo_mode,
             )
             if chat_model is not None
             else None

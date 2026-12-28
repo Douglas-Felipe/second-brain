@@ -36,6 +36,20 @@ WEEKDAYS = [
     "domingo",
 ]
 PROMPT = files("second_brain.application.asking").joinpath("prompt.md").read_text(encoding="utf-8")
+PERSONAL = {
+    "role": "Você ajuda uma pessoa a relembrar o que ela mesma anotou no diário pessoal dela.",
+    "subject": "a vida, os estudos ou o trabalho da pessoa",
+    "not_found": "Não encontrei isso no seu diário.",
+}
+DEMO = {
+    "role": (
+        "Você apresenta o projeto Segundo cérebro a um visitante. As anotações do diário descrevem"
+        ' o projeto e não foram escritas pelo visitante. Diga "o projeto usa" ou "as anotações do'
+        ' projeto", e nunca "você escolheu", "você anotou" ou "seu diário".'
+    ),
+    "subject": "o projeto",
+    "not_found": "Não encontrei isso nas anotações do projeto.",
+}
 
 
 class NoAnswer(Exception):
@@ -82,6 +96,7 @@ class Assistant:
     chat: MeteredChat
     timezone: str
     today: Callable[[], date]
+    demo: bool = False
 
     def answer(self, question: str, conversation_id: UUID | None = None) -> Generator[Event]:
         """Confere a conversa já; o restante acontece enquanto os eventos são lidos."""
@@ -152,7 +167,10 @@ class Assistant:
         today = self.today()
         return SystemMessage(
             PROMPT.format(
-                today=today.isoformat(), weekday=WEEKDAYS[today.weekday()], timezone=self.timezone
+                today=today.isoformat(),
+                weekday=WEEKDAYS[today.weekday()],
+                timezone=self.timezone,
+                **(DEMO if self.demo else PERSONAL),
             )
         )
 
