@@ -13,6 +13,8 @@ O repositório é público, e os registros dos fluxos também. Nenhum valor secr
 
 Com o Terraform e a AWS CLI instalados e a sessão aberta (`aws login`), dentro de `infra/bootstrap`:
 
+Na primeira vez, o bucket do estado ainda não existe. Renomeie `backend.tf` para `backend.tf.off` e rode:
+
 ```powershell
 terraform init
 ```
@@ -21,7 +23,13 @@ terraform init
 terraform apply -var budget_email=SEU_EMAIL
 ```
 
-O estado desta parte fica só na pasta, fora do Git. Guarde uma cópia do `terraform.tfstate`. Ele contém o seu e-mail e o número da conta, mas nenhuma chave.
+Depois, volte o nome para `backend.tf` e mova o estado para o bucket, respondendo `yes`:
+
+```powershell
+terraform init -migrate-state -backend-config="bucket=second-brain-state-CONTA_AWS"
+```
+
+Em outro computador, basta o último comando, sem `-migrate-state`. O estado contém o seu e-mail e o número da conta, mas nenhuma chave.
 
 Um fork precisa trocar `github_subject`. O valor vem de `gh api repos/DONO/REPOSITORIO/actions/oidc/customization/sub`.
 
@@ -42,7 +50,7 @@ gcloud iam workload-identity-pools create second-brain --location=global --proje
 ```
 
 ```powershell
-gcloud iam workload-identity-pools providers create-aws aws --workload-identity-pool=second-brain --location=global --account-id=CONTA_AWS --project=PROJETO --attribute-mapping="google.subject=assertion.arn,attribute.aws_role=assertion.arn.extract('assumed-role/{role_name}/')"
+gcloud iam workload-identity-pools providers create-aws aws-lambda --workload-identity-pool=second-brain --location=global --account-id=CONTA_AWS --project=PROJETO --attribute-mapping="google.subject=assertion.arn,attribute.aws_role=assertion.arn.extract('assumed-role/{role_name}/')"
 ```
 
 ```powershell
@@ -50,24 +58,16 @@ gcloud projects add-iam-policy-binding PROJETO --role=roles/aiplatform.user --me
 ```
 
 ```powershell
-gcloud iam workload-identity-pools create-cred-config projects/NUMERO_DO_PROJETO/locations/global/workloadIdentityPools/second-brain/providers/aws --aws --output-file=google.tfvars.json
+gcloud iam workload-identity-pools create-cred-config projects/NUMERO_DO_PROJETO/locations/global/workloadIdentityPools/second-brain/providers/aws-lambda --aws --output-file=google.tfvars.json
 ```
 
-O conteúdo do último arquivo vai no segredo `GOOGLE_CREDENTIALS_JSON`. Ele não contém chave. Este acesso ainda não foi validado no Lambda.
+O conteúdo do último arquivo vai no segredo `GOOGLE_CREDENTIALS_JSON`. Ele não contém chave.
 
 ## 4. Ambientes no GitHub
 
 Em **Settings → Environments**, crie `demo` e `diary`. Nos dois, limite **Deployment branches** a `main`. No `diary`, marque também **Required reviewers**.
 
-| Tipo | Nome |
-|---|---|
-| Segredos obrigatórios | `AWS_DEPLOY_ROLE`, `STATE_BUCKET` (saídas do passo 1), `DATABASE_URL`, `SESSION_SECRET`, `ALERT_EMAIL` e a chave de cada provedor usado |
-| Segredo só do `diary` | `APP_PASSWORD_HASH` |
-| Segredos opcionais | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CREDENTIALS_JSON`, `OTEL_EXPORTER_OTLP_HEADERS` |
-| Variáveis obrigatórias | `LLM_MODEL`, `MONTHLY_AI_LIMIT_USD` |
-| Variáveis opcionais | `LLM_EFFORT`, `EMBEDDING_MODEL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `DEMO_DAILY_PER_VISITOR`, `DEMO_DAILY_TOTAL` |
-
-O significado de cada uma está no [.env.example](../.env.example). Não use o Muse Ember no `diary` enquanto ele estiver em Preview ([decisão 0001](../docs/decisions/0001-muse-ember-vertex.md)).
+O que preencher em cada um e onde conseguir está em [secrets.md](secrets.md). Não use o Muse Ember no `diary` enquanto ele estiver em Preview ([decisão 0001](../docs/decisions/0001-muse-ember-vertex.md)).
 
 ## 5. Publicar
 

@@ -33,6 +33,17 @@ def _import(open_services: OpenServices, path: Path) -> None:
     print(f"Entradas importadas: {total}. Rode `second-brain sweep` para incluí-las na busca.")
 
 
+def _seed_demo(open_services: OpenServices, path: Path) -> None:
+    try:
+        content = path.read_text(encoding="utf-8")
+        with open_services() as services:
+            total = services.demo_diary.load(content)
+            services.sweeper.sweep()
+    except (OSError, ImportRefused) as error:
+        sys.exit(str(error))
+    print(f"Anotações carregadas na demonstração: {total}")
+
+
 def _sweep(open_services: OpenServices) -> None:
     with open_services() as services:
         print(f"Entradas reenviadas: {services.sweeper.sweep()}")
@@ -62,6 +73,8 @@ def _parser() -> argparse.ArgumentParser:
     export.add_argument("arquivo", type=Path)
     restore = commands.add_parser("import", help="carrega um ZIP exportado em um diário vazio")
     restore.add_argument("arquivo", type=Path)
+    seed = commands.add_parser("seed-demo", help="troca as anotações da demonstração")
+    seed.add_argument("arquivo", type=Path)
     commands.add_parser("hash-password", help="gera o valor de APP_PASSWORD_HASH")
     commands.add_parser("sweep", help="processa entradas pendentes ou interrompidas")
     commands.add_parser("reindex", help="refaz os vetores depois de trocar EMBEDDING_MODEL")
@@ -75,6 +88,8 @@ def run(open_services: OpenServices, encode_password: Callable[[str], str]) -> N
             _export(open_services, args.arquivo)
         case "import":
             _import(open_services, args.arquivo)
+        case "seed-demo":
+            _seed_demo(open_services, args.arquivo)
         case "sweep":
             _sweep(open_services)
         case "reindex":

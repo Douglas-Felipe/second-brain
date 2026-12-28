@@ -120,4 +120,26 @@ jobs:
         run: |
           url="$(terraform output -raw url)"
           echo "::add-mask::$url"
+          echo "URL=$url" >> "$GITHUB_ENV"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 30 "${url}healthz"
+
+      - name: Carregar as anotações da demonstração
+        if: inputs.apply && inputs.environment == 'demo'
+        working-directory: .
+        env:
+          APP_ROLE: worker
+          DEMO_MODE: "true"
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DEEPINFRA_API_KEY: ${{ secrets.DEEPINFRA_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
+          GOOGLE_CLOUD_PROJECT: ${{ secrets.GOOGLE_CLOUD_PROJECT }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          MONTHLY_AI_LIMIT_USD: ${{ vars.MONTHLY_AI_LIMIT_USD }}
+        run: |
+          docker run --rm --volume "$PWD/demo:/demo:ro" --env APP_ROLE --env DEMO_MODE --env DATABASE_URL \
+            --env DEEPINFRA_API_KEY --env VOYAGE_API_KEY --env EMBEDDING_MODEL \
+            --env GOOGLE_CLOUD_PROJECT --env LLM_MODEL --env MONTHLY_AI_LIMIT_USD \
+            "$IMAGE" second-brain seed-demo /demo/projeto.md
+          curl --fail --silent --show-error --max-time 30 "${URL}api/entries" |
+            jq --exit-status '.total > 0 and all(.items[]; .status == "pronta")'

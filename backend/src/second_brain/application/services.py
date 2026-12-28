@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from second_brain.application.access import DemoQuota, LoginService
 from second_brain.application.asking.assistant import Assistant
+from second_brain.application.demo import DemoDiary
 from second_brain.application.entries import EntryService
 from second_brain.application.metering import Meter
 from second_brain.application.processing import EntryProcessor, PendingSweeper
@@ -20,6 +21,7 @@ class Services:
     meter: Meter
     login: LoginService
     demo_quota: DemoQuota
+    demo_diary: DemoDiary
     transfer: DiaryTransfer
     backup: BackupService
     # O worker não responde perguntas e não carrega um modelo de conversa.
