@@ -1,5 +1,5 @@
 # Avaliados no Loki, para não manter o banco acordado.
-# No Grafana Cloud, troque "loki" pelo identificador da fonte de logs.
+# Este arquivo é do Grafana local. O Grafana Cloud usa cloud/alerts.yaml, com as mesmas consultas.
 apiVersion: 1
 groups:
   - orgId: 1
@@ -24,7 +24,7 @@ groups:
               refId: A
               queryType: instant
               expr: >-
-                sum(count_over_time({service_name="second-brain"} |= `budget_threshold` | threshold=`80` [10m]))
+                sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `budget_threshold` | threshold=`80` [10m]))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -50,7 +50,7 @@ groups:
               refId: A
               queryType: instant
               expr: >-
-                sum(count_over_time({service_name="second-brain"} |= `budget_threshold` | threshold=`100` [10m]))
+                sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `budget_threshold` | threshold=`100` [10m]))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -76,7 +76,7 @@ groups:
               refId: A
               queryType: instant
               expr: >-
-                sum(count_over_time({service_name="second-brain"} |= `entry_failed` [10m]))
+                sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `entry_failed` [10m]))
           - refId: B
             datasourceUid: __expr__
             model:
@@ -102,7 +102,7 @@ groups:
               refId: A
               queryType: instant
               expr: >-
-                (sum(count_over_time({service_name="second-brain"} |= `llm_call` | outcome=`error` [1h])) / sum(count_over_time({service_name="second-brain"} |= `llm_call` [1h]))) and (sum(count_over_time({service_name="second-brain"} |= `llm_call` [1h])) >= 5)
+                (sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` | outcome=`error` [1h])) / sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` [1h]))) and (sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` [1h])) >= 5)
           - refId: B
             datasourceUid: __expr__
             model:
