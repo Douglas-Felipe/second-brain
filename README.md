@@ -140,4 +140,4 @@ Os testes usam modelos falsos, e a medição da busca lê vetores já salvos. Ne
 
 ## Licença
 
-[MIT](LICENSE). O desenvolvimento teve o Claude Code, da Anthropic, como assistente de programação.
+[MIT](LICENSE).
