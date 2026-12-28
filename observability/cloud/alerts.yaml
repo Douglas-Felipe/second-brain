@@ -1,25 +1,25 @@
-# As mesmas regras de ../alerts.yaml, no formato que o Grafana Cloud importa pela tela.
-groups:
-  - name: second-brain
-    interval: 5m
-    rules:
-      - alert: Gasto chegou a 80% do limite mensal
-        expr: >-
-          sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `budget_threshold` | threshold=`80` [10m])) > 0
-        annotations:
-          summary: A IA para quando o gasto chegar a 100%.
-      - alert: Gasto chegou ao limite mensal
-        expr: >-
-          sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `budget_threshold` | threshold=`100` [10m])) > 0
-        annotations:
-          summary: As perguntas estão paradas. Guardar anotações continua funcionando.
-      - alert: Uma entrada falhou após 3 tentativas
-        expr: >-
-          sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `entry_failed` [10m])) > 0
-        annotations:
-          summary: Abra o diário e use Tentar de novo na entrada com falha.
-      - alert: Mais de 10% das chamadas de IA falharam em 1 hora
-        expr: >-
-          ((sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` | outcome=`error` [1h])) / sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` [1h]))) and (sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` [1h])) >= 5)) > 0.1
-        annotations:
-          summary: Veja o painel Uso e saúde para descobrir qual provedor está falhando.
+# As mesmas regras de ../alerts.yaml, no formato que a API do Grafana Cloud recebe.
+# A tela de importação do Grafana não aceita regras do Loki. O comando está em infra/README.md.
+name: second-brain
+interval: 5m
+rules:
+  - alert: Gasto chegou a 80% do limite mensal
+    expr: >-
+      sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `budget_threshold` | threshold=`80` [10m])) > 0
+    annotations:
+      summary: A IA para quando o gasto chegar a 100%.
+  - alert: Gasto chegou ao limite mensal
+    expr: >-
+      sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `budget_threshold` | threshold=`100` [10m])) > 0
+    annotations:
+      summary: As perguntas estão paradas. Guardar anotações continua funcionando.
+  - alert: Uma entrada falhou após 3 tentativas
+    expr: >-
+      sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `entry_failed` [10m])) > 0
+    annotations:
+      summary: Abra o diário e use Tentar de novo na entrada com falha.
+  - alert: Mais de 10% das chamadas de IA falharam em 1 hora
+    expr: >-
+      ((sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` | outcome=`error` [1h])) / sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` [1h]))) and (sum by (service_name) (count_over_time({service_name=~"second-brain.*"} |= `llm_call` [1h])) >= 5)) > 0.1
+    annotations:
+      summary: Veja o painel Uso e saúde para descobrir qual provedor está falhando.
