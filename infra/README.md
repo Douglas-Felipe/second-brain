@@ -9,6 +9,8 @@ São dois ambientes separados: `demo` (público, somente leitura) e `diary` (o d
 
 O repositório é público, e os registros dos fluxos também. Nenhum valor secreto deve entrar em arquivos `.tf` ou em variáveis comuns do GitHub.
 
+Depois de publicar, use o [guia de operação](../docs/operations.md) para restaurar cópias, trocar chaves e agir em caso de falha.
+
 ## 1. Base da conta
 
 Com o Terraform e a AWS CLI instalados e a sessão aberta (`aws login`), dentro de `infra/bootstrap`:

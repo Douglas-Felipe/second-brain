@@ -591,7 +591,7 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
 | Endereço público | Function URL com `RESPONSE_STREAM`, tipo `NONE` e as duas permissões exigidas: `InvokeFunctionUrl` e `InvokeFunction` por URL |
 | Lambda `worker` | 1 GB, 60 s, `APP_ROLE=worker`, sem endereço público, concorrência máxima 2 pela fila |
 | SQS | espera de 360 s, `ReportBatchItemFailures`, fila de falhas após 5 recebimentos |
-| Agendamentos | `sweep` diário e `backup` semanal |
+| Agendamentos | `sweep` e `backup` diários |
 | S3 | bucket de cópias privado, criptografado, com versões, retenção de 180 dias |
 | Alertas | orçamento da AWS de US$ 5 com aviso em 50% e 100%; fila de falhas com mensagens |
 
@@ -624,7 +624,7 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
   - termos de dados do Google e da DeepInfra lidos e aceitos pelo usuário;
   - cópia do S3 restaurada em uma instalação vazia, com o mesmo número de entradas;
   - limite mensal e alertas testados;
-  - período de restauração da Neon anotado em `operations.md`.
+  - período de restauração da Neon anotado em `operations.md` (feito: 6 horas no plano gratuito).
 - [ ] **Step 6: Conferir** cada critério da seção 11 do documento, com link para a evidência.
 - [ ] **Step 7: Commit** `docs: publish demo and project documentation`
 

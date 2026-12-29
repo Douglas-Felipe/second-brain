@@ -171,7 +171,7 @@ Critérios:
 | RNF02 | Tempo até o início da resposta | p95 até 4 s com a aplicação ativa, até 10 s após ficar parada |
 | RNF03 | Tempo de processamento | texto pronto em até 30 s; áudio de 5 min em até 2 min (p95) |
 | RNF04 | Custo | até US$ 10/mês em uso leve: 5 perguntas, 3 entradas e 5 min de áudio por dia |
-| RNF05 | Durabilidade | cópia semanal no S3, com restauração testada antes do uso com dados reais e a cada 6 meses |
+| RNF05 | Durabilidade | cópia diária no S3, com restauração testada antes do uso com dados reais e a cada 6 meses |
 | RNF06 | Segredos | só em variáveis de ambiente; varredura automática bloqueia o merge |
 | RNF07 | Privacidade | texto do diário não aparece em logs, erros ou rastros externos; um teste automático verifica isso |
 | RNF08 | Portabilidade | o sistema inteiro roda com `docker compose up`, sem conta na AWS ou na Neon |
@@ -179,7 +179,7 @@ Critérios:
 | RNF10 | Acessibilidade | navegação por teclado e contraste WCAG AA |
 | RNF11 | Idioma | interface e diário em português; código em inglês; README em português e inglês **(proposta)** |
 
-As entradas criadas desde a última cópia semanal dependem da durabilidade da Neon e do histórico de restauração do plano usado. Esse intervalo deve ser conferido antes do uso real.
+As entradas criadas desde a última cópia diária dependem da durabilidade da Neon e do histórico de restauração do plano usado. Esse intervalo deve ser conferido antes do uso real.
 
 ## 5. Abordagens consideradas
 
@@ -393,7 +393,7 @@ Na etapa 2, o dataset ganha temas e conexões esperados. Um banco de grafos só 
 5. Interface em português e README nos dois idiomas.
 6. Limites de 10 minutos por áudio e 10 MB por imagem.
 7. Fuso horário configurável, com `America/Sao_Paulo` como padrão.
-8. Cópia de segurança semanal.
+8. Cópia de segurança diária.
 9. Grafana Cloud e OpenTelemetry no lugar do Langfuse e de um painel próprio.
 
 ## 14. Decisões que ficam para a implementação
