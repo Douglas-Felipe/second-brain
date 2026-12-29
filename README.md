@@ -40,7 +40,7 @@ O modelo recebe a pergunta e duas ferramentas de leitura: buscar por assunto e l
 | Interface | TypeScript, React, Vite |
 | Dados | PostgreSQL com pgvector |
 | Nuvem | AWS Lambda, SQS, S3 e EventBridge; banco na Neon; Terraform |
-| Observabilidade | OpenTelemetry, Grafana, Loki e Tempo |
+| Observabilidade | OpenTelemetry, Grafana, Loki e Tempo no ambiente local; Grafana Cloud na versão publicada |
 | Qualidade | pytest, Playwright, ruff, mypy, eslint, gitleaks, GitHub Actions |
 
 Mais detalhes na [arquitetura](docs/architecture.md). Os motivos de cada escolha estão nas [decisões técnicas](docs/decisions/).
@@ -136,7 +136,6 @@ Os testes usam modelos falsos, e a medição da busca lê vetores já salvos. Ne
 - Atende uma única pessoa, sem cadastro nem compartilhamento.
 - Trechos das anotações passam pelos provedores de IA que você configurar. Leia os termos de cada um.
 - Com o provedor de vetores fora do ar, a busca por palavras encontrou só 65,1% das anotações certas na medição.
-- O Grafana funciona no ambiente local. A ligação com a versão publicada ainda está pendente.
 
 ## Licença
 

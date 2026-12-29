@@ -40,7 +40,7 @@ The model receives the question and two read-only tools: search by subject and l
 | Interface | TypeScript, React, Vite |
 | Data | PostgreSQL with pgvector |
 | Cloud | AWS Lambda, SQS, S3 and EventBridge; database on Neon; Terraform |
-| Observability | OpenTelemetry, Grafana, Loki and Tempo |
+| Observability | OpenTelemetry, Grafana, Loki and Tempo locally; Grafana Cloud for the deployed version |
 | Quality | pytest, Playwright, ruff, mypy, eslint, gitleaks, GitHub Actions |
 
 See the [architecture](docs/architecture.md) for details and the [decision records](docs/decisions/) for the reasons behind each choice. Both are in Portuguese.
@@ -136,7 +136,6 @@ Tests use fake models, and the search eval reads saved embeddings. None of the t
 - It serves a single person, with no sign-up or sharing.
 - Excerpts from your notes go through the AI providers you configure. Read their terms.
 - With the embedding provider down, keyword search found only 65.1% of the correct notes in the eval.
-- Grafana works locally. Connecting it to the deployed version is still pending.
 
 ## License
 

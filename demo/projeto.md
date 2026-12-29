@@ -36,7 +36,7 @@ Etapa 3: anotar por áudio, com transcrição automática, e por imagem, com ext
 
 Etapa 4: um assistente em segundo plano no computador, para ditar anotações com um atalho.
 
-Também falta conectar o Grafana Cloud à versão publicada e reduzir o tempo de resposta.
+Também falta reduzir o tempo de resposta.
 
 ## Visão geral da arquitetura
 
@@ -186,7 +186,7 @@ Cada chamada de IA registra operação, modelo, tokens, custo, duração e resul
 
 Há alertas para gastos perto do limite e para falhas. Os painéis e alertas ficam versionados no repositório.
 
-Hoje isso funciona no ambiente local. A ligação com o Grafana Cloud na versão publicada ainda está pendente.
+No ambiente local, o Grafana roda junto com o projeto. A versão publicada envia os dados ao Grafana Cloud.
 
 ## Quanto custa manter
 
