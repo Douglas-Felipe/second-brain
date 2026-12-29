@@ -140,4 +140,4 @@ Tests use fake models, and the search eval reads saved embeddings. None of the t
 
 ## License
 
-[MIT](LICENSE). Developed with Claude Code, by Anthropic, as a coding assistant.
+[MIT](LICENSE).

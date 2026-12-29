@@ -18,7 +18,7 @@ Quatro coisas fariam o projeto fracassar: perder uma anotação, responder com a
 
 ## Quem fez e como foi desenvolvido
 
-O projeto é de Douglas Felipe, que definiu os objetivos, escolheu entre as alternativas e aprovou cada etapa. O desenvolvimento teve o Claude Code, da Anthropic, como assistente de programação.
+O projeto é de Douglas Felipe, que definiu os objetivos, escolheu entre as alternativas e aprovou cada etapa.
 
 O caminho foi: documento de requisitos com critérios de aceite, comparação de arquiteturas, plano dividido em tarefas, testes escritos antes do código e um registro curto de cada decisão técnica. Cada tarefa ganhou um ramo e um pull request próprios no GitHub.
 
