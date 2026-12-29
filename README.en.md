@@ -60,6 +60,10 @@ Measured on December 26, 2026 with 62 fictional notes and 30 questions, 6 of whi
 - **The dataset is small and fictional.** A real diary with long notes may score lower.
 - **The automatic grader** agreed with a person on 87.5% of the grades, across 20 answers.
 
+Every question to the demo produces a trace with the time each step took. This is the performance dashboard in Grafana Cloud, with the first 6 questions it recorded:
+
+![Grafana performance dashboard with response times, the time of each step and the slowest questions](docs/images/grafana.png)
+
 ## Costs
 
 | Item | Amount |

@@ -60,6 +60,10 @@ Medidos em 26/12/2026 com 62 anotações fictícias e 30 perguntas, 6 delas sem 
 - **O conjunto é pequeno e fictício.** Um diário real, com textos longos, pode ter resultado pior.
 - **O avaliador automático** concordou com uma pessoa em 87,5% das notas, em 20 respostas.
 
+Cada pergunta à demonstração gera um rastro com o tempo de cada passo. Este é o painel de desempenho no Grafana Cloud, com as 6 primeiras perguntas registradas nele:
+
+![Painel de desempenho no Grafana, com os tempos de resposta, o tempo de cada passo e as perguntas mais lentas](docs/images/grafana.png)
+
 ## Custos
 
 | Item | Valor |
