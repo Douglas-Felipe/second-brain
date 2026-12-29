@@ -8,13 +8,13 @@ Todos os comandos são para o PowerShell, na raiz do projeto. Os que começam co
 
 | Dado | Onde há cópia | Até quando |
 |---|---|---|
-| Anotações (texto e datas) | S3, todo domingo às 5h de Brasília | 180 dias |
+| Anotações (texto e datas) | S3, todo dia às 5h de Brasília | 180 dias |
 | Banco inteiro, com conversas e custos | histórico da Neon | 6 horas no plano gratuito, com até 1 GB de mudanças; até 7 dias no plano Launch |
 | Vetores da busca | não precisam de cópia | são refeitos a partir do texto |
 
 Os períodos da Neon são da [documentação oficial](https://neon.com/docs/introduction/restore-window), lida em 29/12/2026.
 
-**O que ainda pode se perder:** no plano gratuito, uma anotação criada depois da última cópia de domingo e apagada por engano só pode ser recuperada nas 6 horas seguintes. Antes de uma mudança arriscada, [faça uma cópia na hora](#fazer-uma-cópia-agora).
+**O que ainda pode se perder:** no plano gratuito, uma anotação criada e apagada entre duas cópias, com menos de um dia de vida, só pode ser recuperada nas 6 horas seguintes. O mesmo vale para um texto trocado no mesmo dia em que foi escrito. Antes de uma mudança arriscada, [faça uma cópia na hora](#fazer-uma-cópia-agora).
 
 Uma anotação excluída continua nas cópias por até 180 dias e volta se uma cópia antiga for restaurada.
 
@@ -64,11 +64,11 @@ A importação só funciona em um diário vazio e carrega tudo ou nada. Por isso
    ```
 
    ```powershell
-   aws s3 ls s3://second-brain-diary-backups-CONTA/weekly/
+   aws s3 ls s3://second-brain-diary-backups-CONTA/daily/
    ```
 
    ```powershell
-   aws s3 cp s3://second-brain-diary-backups-CONTA/weekly/ARQUIVO.zip copia.zip
+   aws s3 cp s3://second-brain-diary-backups-CONTA/daily/ARQUIVO.zip copia.zip
    ```
 
 2. Na Neon, crie um projeto vazio em `aws-us-east-1` e copie o endereço, com **Connection pooling** desligado.
@@ -169,7 +169,7 @@ Em todos os casos: crie o valor novo, troque o segredo no ambiente do GitHub e r
 |---|---|
 | **Anotação com falha** | Abra o diário e use **Tentar de novo**. O texto já está salvo |
 | **Aviso `failed-messages` por e-mail** | Alguma anotação não foi processada após 5 tentativas da fila. A varredura das 4h de Brasília reenvia o que estiver pendente. Resolvida a causa, esvazie a fila `second-brain-diary-failed` no console do SQS para o alarme voltar ao normal |
-| **Aviso `worker-errors` por e-mail** | O processamento, a varredura ou a cópia falhou. Veja os registros (abaixo). Se foi domingo por volta das 5h, a cópia da semana pode não existir: confira no S3 e [faça uma agora](#fazer-uma-cópia-agora) |
+| **Aviso `worker-errors` por e-mail** | O processamento, a varredura ou a cópia falhou. Veja os registros (abaixo). Se foi por volta das 5h, a cópia do dia pode não existir: confira no S3 e [faça uma agora](#fazer-uma-cópia-agora) |
 | **"Resultado parcial" em muitas respostas** | O provedor de vetores está lento ou fora do ar. Veja **Falhas de IA por provedor** no painel Uso e saúde. A busca por palavras assume sozinha |
 | **Limite mensal atingido** | Guardar continua funcionando; perguntas e processamento param até o mês seguinte. Para liberar antes, aumente `MONTHLY_AI_LIMIT_USD` e publique |
 | **Página fora do ar** | Veja o estado da [AWS](https://health.aws.amazon.com/health/status) e da [Neon](https://neonstatus.com) e os registros da função `api` |

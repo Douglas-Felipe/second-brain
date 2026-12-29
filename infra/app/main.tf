@@ -90,7 +90,7 @@ resource "aws_lambda_function" "worker" {
   environment {
     variables = merge({ for name, value in local.settings : name => value if !contains(local.api_only, name) }, local.common, {
       APP_ROLE           = "worker"
-      BACKUP_DESTINATION = "s3://${aws_s3_bucket.backups.id}/weekly"
+      BACKUP_DESTINATION = "s3://${aws_s3_bucket.backups.id}/daily"
       # Um erro 500 marca a execução como falha, em vez de passar despercebido.
       AWS_LWA_ERROR_STATUS_CODES = "500-599"
     })
@@ -138,7 +138,7 @@ resource "aws_lambda_permission" "invoke_by_url" {
 locals {
   schedules = {
     sweep  = "cron(0 7 * * ? *)"
-    backup = "cron(0 8 ? * SUN *)"
+    backup = "cron(0 8 * * ? *)"
   }
 }
 

@@ -17,7 +17,7 @@ flowchart TB
         queue[["Fila SQS"]]
         dlq[["Fila de falhas"]]
         worker["Lambda worker<br/>mesma imagem Docker"]
-        schedule["Agendamentos<br/>varredura diária, cópia semanal"]
+        schedule["Agendamentos<br/>varredura e cópia diárias"]
         s3[("S3<br/>cópias de segurança")]
     end
 
@@ -273,7 +273,7 @@ O repositório contém apenas `.env.example`, sem valores reais. O Lambda acessa
 | Destino | O que recebe |
 |---|---|
 | Neon | todo o conteúdo do diário |
-| S3 | cópias semanais das anotações |
+| S3 | cópias diárias das anotações |
 | DeepInfra | trechos das anotações e perguntas |
 | Vertex AI | perguntas, conversa atual e trechos encontrados |
 | Grafana Cloud | tempos, custos, estados e erros, sem texto do diário |

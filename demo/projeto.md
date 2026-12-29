@@ -142,7 +142,7 @@ Por isso, Guardar e Perguntar são botões separados: guardar nunca depende da I
 
 Na AWS, a fila é o SQS. Cada mensagem leva só o número da anotação, nunca o texto. Mensagens que falham 5 vezes vão para uma fila separada, que dispara um aviso por e-mail.
 
-O EventBridge aciona duas tarefas: a varredura diária de anotações pendentes e a cópia de segurança semanal, guardada em um bucket privado do S3 por 180 dias.
+O EventBridge aciona duas tarefas: a varredura diária de anotações pendentes e a cópia de segurança, também diária, guardada em um bucket privado do S3 por 180 dias.
 
 No computador, a mesma aplicação usa uma fila interna e uma pasta comum, sem precisar da AWS.
 
