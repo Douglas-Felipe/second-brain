@@ -228,17 +228,16 @@ def test_dashboards_and_alerts_are_valid():
 
 
 def test_cloud_alerts_match_the_local_ones():
-    def rules(path):
-        content = Path("../observability", path).read_text(encoding="utf-8")
-        return yaml.safe_load(content)["groups"][0]["rules"]
+    def load(path):
+        return yaml.safe_load(Path("../observability", path).read_text(encoding="utf-8"))
 
     local = {}
-    for rule in rules("alerts.yaml"):
+    for rule in load("alerts.yaml")["groups"][0]["rules"]:
         query, threshold = (step["model"] for step in rule["data"])
         limit = threshold["conditions"][0]["evaluator"]["params"][0]
         local[rule["title"]] = (query["expr"], limit, rule["annotations"])
     cloud = {}
-    for rule in rules("cloud/alerts.yaml"):
+    for rule in load("cloud/alerts.yaml")["rules"]:
         expression, limit = rule["expr"].rsplit(" > ", 1)
         if " and " in expression:
             expression = expression.removeprefix("(").removesuffix(")")

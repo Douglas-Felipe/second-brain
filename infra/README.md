@@ -90,7 +90,22 @@ Opcional. Primeiro, preencha os dois valores de [secrets.md](secrets.md#grafana-
 
 **Painéis.** Em **Dashboards → New → Import**, envie os três arquivos de [observability/dashboards](../observability/dashboards). No topo de cada um, escolha as fontes de dados e o ambiente. Em **Gastos**, ajuste o limite mensal para o valor de `MONTHLY_AI_LIMIT_USD`.
 
-**Alertas.** Em **Alerting → Alert rules → More**, importe [cloud/alerts.yaml](../observability/cloud/alerts.yaml) como arquivo YAML do Prometheus e escolha a fonte de registros (Loki) como origem. Depois, confira em **Contact points** se o e-mail de destino é o seu e envie um teste.
+**Alertas.** A tela de importação do Grafana só aceita fontes Prometheus, e estes alertas leem registros do Loki. Por isso, eles entram pela API:
+
+1. Em **Administration → Users and access → Service accounts**, crie uma conta com o papel **Admin** e gere um token com validade de um dia. O papel Editor não basta.
+2. Na raiz do repositório, rode o comando abaixo, com o endereço do seu Grafana na primeira linha. Ele pede o token sem mostrá-lo.
+
+   ```powershell
+   $grafana = 'https://SUA_STACK.grafana.net'
+   $token = [Net.NetworkCredential]::new('', (Read-Host 'Token' -AsSecureString)).Password
+   Invoke-RestMethod "$grafana/api/convert/prometheus/config/v1/rules/second-brain" -Method Post -InFile observability/cloud/alerts.yaml -ContentType 'application/yaml' -Headers @{ Authorization = "Bearer $token"; 'X-Grafana-Alerting-Datasource-UID' = 'grafanacloud-logs'; 'X-Disable-Provenance' = 'true' }
+   ```
+
+   `grafanacloud-logs` é o identificador habitual da fonte de registros. Se o comando responder 404, confira o papel do token e o identificador, que aparece no endereço da página da fonte em **Connections → Data sources**.
+3. Confira as quatro regras em **Alerting → Alert rules** e apague a conta de serviço.
+4. Em **Contact points**, confira se o e-mail de destino é o seu e envie um teste.
+
+Rodar o comando de novo atualiza as regras, sem duplicar.
 
 Os painéis não se atualizam sozinhos, para não manter o banco da Neon acordado. Os alertas leem só o Loki.
 
