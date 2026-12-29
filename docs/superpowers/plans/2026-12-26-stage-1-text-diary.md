@@ -624,7 +624,7 @@ Limite desta cópia: ela guarda as entradas. Conversas e histórico de custos de
   - termos de dados do Google e da DeepInfra lidos e aceitos pelo usuário;
   - cópia do S3 restaurada em uma instalação vazia, com o mesmo número de entradas;
   - limite mensal e alertas testados;
-  - período de restauração da Neon anotado em `operations.md`.
+  - período de restauração da Neon anotado em `operations.md` (feito: 6 horas no plano gratuito).
 - [ ] **Step 6: Conferir** cada critério da seção 11 do documento, com link para a evidência.
 - [ ] **Step 7: Commit** `docs: publish demo and project documentation`
 
