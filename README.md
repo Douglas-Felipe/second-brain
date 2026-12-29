@@ -40,7 +40,7 @@ O modelo recebe a pergunta e duas ferramentas de leitura: buscar por assunto e l
 | Interface | TypeScript, React, Vite |
 | Dados | PostgreSQL com pgvector |
 | Nuvem | AWS Lambda, SQS, S3 e EventBridge; banco na Neon; Terraform |
-| Observabilidade | OpenTelemetry, Grafana, Loki e Tempo |
+| Observabilidade | OpenTelemetry, Grafana, Loki e Tempo no ambiente local; Grafana Cloud na versão publicada |
 | Qualidade | pytest, Playwright, ruff, mypy, eslint, gitleaks, GitHub Actions |
 
 Mais detalhes na [arquitetura](docs/architecture.md). Os motivos de cada escolha estão nas [decisões técnicas](docs/decisions/).
@@ -59,6 +59,10 @@ Medidos em 26/12/2026 com 62 anotações fictícias e 30 perguntas, 6 delas sem 
 - **A meta de tempo não foi cumprida.** As causas e o que já foi tentado estão na [decisão 0005](docs/decisions/0005-answer-latency.md).
 - **O conjunto é pequeno e fictício.** Um diário real, com textos longos, pode ter resultado pior.
 - **O avaliador automático** concordou com uma pessoa em 87,5% das notas, em 20 respostas.
+
+Cada pergunta à demonstração gera um rastro com o tempo de cada passo. Este é o painel de desempenho no Grafana Cloud, com as 6 primeiras perguntas registradas nele:
+
+![Painel de desempenho no Grafana, com os tempos de resposta, o tempo de cada passo e as perguntas mais lentas](docs/images/grafana.png)
 
 ## Custos
 
@@ -136,7 +140,6 @@ Os testes usam modelos falsos, e a medição da busca lê vetores já salvos. Ne
 - Atende uma única pessoa, sem cadastro nem compartilhamento.
 - Trechos das anotações passam pelos provedores de IA que você configurar. Leia os termos de cada um.
 - Com o provedor de vetores fora do ar, a busca por palavras encontrou só 65,1% das anotações certas na medição.
-- O Grafana funciona no ambiente local. A ligação com a versão publicada ainda está pendente.
 
 ## Licença
 

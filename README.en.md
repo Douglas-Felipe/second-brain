@@ -40,7 +40,7 @@ The model receives the question and two read-only tools: search by subject and l
 | Interface | TypeScript, React, Vite |
 | Data | PostgreSQL with pgvector |
 | Cloud | AWS Lambda, SQS, S3 and EventBridge; database on Neon; Terraform |
-| Observability | OpenTelemetry, Grafana, Loki and Tempo |
+| Observability | OpenTelemetry, Grafana, Loki and Tempo locally; Grafana Cloud for the deployed version |
 | Quality | pytest, Playwright, ruff, mypy, eslint, gitleaks, GitHub Actions |
 
 See the [architecture](docs/architecture.md) for details and the [decision records](docs/decisions/) for the reasons behind each choice. Both are in Portuguese.
@@ -59,6 +59,10 @@ Measured on December 26, 2026 with 62 fictional notes and 30 questions, 6 of whi
 - **The latency goal has not been met.** [Decision 0005](docs/decisions/0005-answer-latency.md) covers the causes and what was tried.
 - **The dataset is small and fictional.** A real diary with long notes may score lower.
 - **The automatic grader** agreed with a person on 87.5% of the grades, across 20 answers.
+
+Every question to the demo produces a trace with the time each step took. This is the performance dashboard in Grafana Cloud, with the first 6 questions it recorded:
+
+![Grafana performance dashboard with response times, the time of each step and the slowest questions](docs/images/grafana.png)
 
 ## Costs
 
@@ -136,8 +140,7 @@ Tests use fake models, and the search eval reads saved embeddings. None of the t
 - It serves a single person, with no sign-up or sharing.
 - Excerpts from your notes go through the AI providers you configure. Read their terms.
 - With the embedding provider down, keyword search found only 65.1% of the correct notes in the eval.
-- Grafana works locally. Connecting it to the deployed version is still pending.
 
 ## License
 
-[MIT](LICENSE). Developed with Claude Code, by Anthropic, as a coding assistant.
+[MIT](LICENSE).

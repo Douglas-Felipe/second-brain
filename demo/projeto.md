@@ -18,7 +18,7 @@ Quatro coisas fariam o projeto fracassar: perder uma anotação, responder com a
 
 ## Quem fez e como foi desenvolvido
 
-O projeto é de Douglas Felipe, que definiu os objetivos, escolheu entre as alternativas e aprovou cada etapa. O desenvolvimento teve o Claude Code, da Anthropic, como assistente de programação.
+O projeto é de Douglas Felipe, que definiu os objetivos, escolheu entre as alternativas e aprovou cada etapa.
 
 O caminho foi: documento de requisitos com critérios de aceite, comparação de arquiteturas, plano dividido em tarefas, testes escritos antes do código e um registro curto de cada decisão técnica. Cada tarefa ganhou um ramo e um pull request próprios no GitHub.
 
@@ -36,7 +36,7 @@ Etapa 3: anotar por áudio, com transcrição automática, e por imagem, com ext
 
 Etapa 4: um assistente em segundo plano no computador, para ditar anotações com um atalho.
 
-Também falta conectar o Grafana Cloud à versão publicada e reduzir o tempo de resposta.
+Também falta reduzir o tempo de resposta.
 
 ## Visão geral da arquitetura
 
@@ -186,7 +186,7 @@ Cada chamada de IA registra operação, modelo, tokens, custo, duração e resul
 
 Há alertas para gastos perto do limite e para falhas. Os painéis e alertas ficam versionados no repositório.
 
-Hoje isso funciona no ambiente local. A ligação com o Grafana Cloud na versão publicada ainda está pendente.
+No ambiente local, o Grafana roda junto com o projeto. A versão publicada envia os dados ao Grafana Cloud.
 
 ## Quanto custa manter
 
